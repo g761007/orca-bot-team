@@ -1,6 +1,6 @@
 # Setup runbook (condensed)
 
-A condensed English version of [`setup-runbook.md`](setup-runbook.md) (Traditional Chinese), which has more detail. Both were last tested on Orca 1.4.301 on macOS with Orca's Traditional Chinese UI. The English UI labels below are translations: labels marked "(UI label may differ)" were not checked against the English UI. Use what your Orca shows.
+A condensed English version of [`setup-runbook.md`](setup-runbook.md) (Traditional Chinese), which has more detail. Both were last tested on Orca 1.4.301 on macOS with Orca's Traditional Chinese UI. The English UI labels below were checked against the Orca 1.4.302 source code, not in the running English UI. Use what your Orca shows.
 
 You create the bots, change their settings and make the group in the Orca UI; the CLI deploys files and checks the result. On 1.4.301 the sidebar collapses Bots into a row of avatars, so click **Bots** to expand it first.
 
@@ -11,7 +11,7 @@ Order: create and configure the ten bots → deploy SOUL.md → Nexus's initial 
 - **Settings → Bots → Enable bots** is on.
 - None of `~/.orca/bots/<name>/` exists for the ten names below. If one does, a bot with that name already exists: stop and check it; do not overwrite it.
 - A clone of this repository. Run every command below from its root.
-- **Required:** before you create any bot, change Orca's default chat permission from Full access to Approve for me or Ask for approval (UI labels may differ). Each bot's first Home Chat uses the chat default, and step 4 runs `orca bot new-chat` in that chat; without this change, both run in Full access. The default also applies to other new chats you open in Orca. Where to change it depends on your Orca version.
+- **Required:** before you create any bot, change Orca's default chat permission from Full access to Approve for me or Ask for approval. Each bot's first Home Chat uses the chat default, and step 4 runs `orca bot new-chat` in that chat; without this change, both run in Full access. The default also applies to other new chats you open in Orca. In Orca 1.4.302 it is under **Settings → Agents → Permissions** (1.4.302 from the source code, not yet checked in the UI); in other versions, use what your Orca shows.
 
 ## Permission default and risks
 
@@ -19,7 +19,7 @@ Order: create and configure the ten bots → deploy SOUL.md → Nexus's initial 
 
 - **Risks:** auto mode is a classifier, not a sandbox. Reads (by default even of files outside the working directory), and file edits inside the chat's own folder, are approved without review; for a bot's chat that folder is `~/.orca/bots/<name>`, including its SOUL.md and memory. Other actions go to the classifier, which blocks what it judges risky, but it is not told which bots are meant to be read-only. So the read-only roles are read-only only because of their SOUL rules. When Orca wakes a bot, it also adds extra working directories with --add-dir: the agent-session-attachments folder shared by all bots, the chat's chat-scratch folder and the bot's bot-linked-skills folder. The official docs say files in additional directories follow the same permission rules as the original working directory, so in auto mode any bot may rewrite other chats' attachments in the shared folder without review. Builder and the other writing roles will not show a tool prompt before changing files; only their SOUL rule makes them confirm the plan in the chat first. Bots inherit your global Claude Code MCP servers and plugins, and whatever `gh`, cloud CLIs, `ssh` and other tools in your shell are signed in to.
 - **Use it only if:** this environment has no production credentials; `gh` is signed out or has read-only access; your global Claude Code MCP servers and plugins can't write to accounts or systems you care about (messaging, email, cloud, publishing), and `ssh` can't reach hosts that matter; and you use the bots only on non-sensitive repositories. If any of these is not true, switch to Ask for approval.
-- **To switch to Ask for approval:** on the bot's page, open the gear at the top right → Agent → Permission and choose Ask for approval; new conversations use it. A conversation already open, such as the Home Chat, keeps its permission; change it with the shield icon at the bottom left of the input box. Full access is not recommended in any case.
+- **To switch to Ask for approval:** on the bot's page, open the gear at the top right → Agent → Permissions and choose Ask for approval; new conversations use it. A conversation already open, such as the Home Chat, keeps its permission; change it with the shield icon at the bottom left of the input box. Full access is not recommended in any case.
 
 ## 1. Create and configure the ten bots
 
@@ -40,18 +40,18 @@ Create the nine specialists first and Nexus last:
 
 For each bot:
 
-1. In the sidebar, click **+** on the **Bots** header → **New bot** (UI label may differ).
+1. In the sidebar, click **+** (New bot or group) on the **Bots** header → **New bot**.
 2. **Name**: the bot's name, for example `Nova`.
-3. **Who it is and what it does** (UI label may differ): paste line 3 of `bots/<name>/SOUL.md`, the purpose summary. Orca writes this text into the bot's SOUL.md.
-4. **Computer**: this Mac. **Agent**: the chat default, which is Claude Code (UI labels may differ).
+3. **Identity** (the placeholder reads "Who it is and what it does"): paste line 3 of `bots/<name>/SOUL.md`, the purpose summary. Orca writes this text into the bot's SOUL.md.
+4. **Host**: this Mac. **Agent**: **Chat default**, which is Claude Code.
 5. Click **Create**. The bot greets you in its Home Chat, which uses the chat default permission. Do not give it work in this chat; step 4 replaces it.
 6. Right away, open the gear at the top right of the bot's page and set:
 
-| Setting (UI labels may differ) | Value |
+| Setting | Value |
 |---|---|
-| Agent → Permission | **Approve for me**. The default is "same as chat", which is Full access if you skipped the prerequisite. See [Permission default and risks](#permission-default-and-risks) |
+| Agent → Permissions | **Approve for me**. Up to 1.4.301 the default shows as "Same as chats". From 1.4.302 that option is gone: the option marked **Default** is the setting in **Settings → Agents → Permissions** (1.4.302 from the source code, not yet checked in the UI). Either way, the default is Full access if you skipped the prerequisite. See [Permission default and risks](#permission-default-and-risks) |
 | Schedule → Look around | **Off** (on by default, every 4 hours) |
-| Schedule → Memory maintenance → Frequency | **Weekly, after 3 a.m.** (nightly by default) |
+| Schedule → **Memory upkeep** → **How often** | **Once a week, after 3 AM**; the row then shows "Weekly" (nightly by default) |
 | Access → Who can ask | Only you (default) |
 | Access → Connectors | None (default) |
 | Project → Bound project | None (standalone) (default) |
@@ -126,7 +126,7 @@ Make sure the avatar panel is really open before you paste: if focus is elsewher
 
 ## 6. Group
 
-**+** → **Create group** (UI label may differ) → name it `Product & Engineering Team`, select all ten bots → **Create**. The group's only setting is its members: open the group → gear at the top right → **Manage members** (UI label may differ) → select or clear → **Save**.
+**+** → **New group** → name it `Product & Engineering Team`, select all ten bots → **Create**. The group's only setting is its members: open the group → gear (**Group settings…**) at the top right → **Manage members** → select or clear → **Save**.
 
 There is no CLI for groups. To check from the command line, query Orca's database read-only; never open the live database in write mode:
 
@@ -141,6 +141,6 @@ orca bot list --json          # names, agent=claude, purpose summaries
 orca automations list --json  # 0 automations
 ```
 
-In the UI, check each bot's gear: the permission is Approve for me (or Ask for approval, if you switched), Look around is off and memory maintenance is weekly. The Home Chat's shield icon is a checked shield (Approve for me) or a hand (Ask for approval). To check from the command line, query the `bots` table in `~/Library/Application Support/orca/profiles/<profile>/profile-state.db` (for example `local-default`) with `sqlite3 -readonly`: `permissionMode` is `auto` (Approve for me) or `ask` (Ask for approval).
+In the UI, check each bot's gear: the permission is Approve for me (or Ask for approval, if you switched), Look around is off and Memory upkeep shows Weekly. The Home Chat's shield icon is a checked shield (Approve for me) or a hand (Ask for approval). To check from the command line, query the `bots` table in `~/Library/Application Support/orca/profiles/<profile>/profile-state.db` (for example `local-default`) with `sqlite3 -readonly`: `permissionMode` is `auto` (Approve for me) or `ask` (Ask for approval).
 
 For the full checks, behavior tests and report format, see [`acceptance-checklist.md`](acceptance-checklist.md) (Traditional Chinese).

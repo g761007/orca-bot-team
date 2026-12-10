@@ -42,6 +42,10 @@ flowchart TD
     Work ~~~ Never
 ```
 
+![Orca 對話：Nexus 交辦 Sentinel 檢查、收到回覆，再把修正交給 Builder，並把決定留給你](docs/screenshots/dispatch-and-reply.png)
+
+*截圖為 Orca 的繁體中文介面。*
+
 - **提問不用核准，動手要。** Nexus 用唯讀的提問諮詢專業 Bot，不必每次問你。要交出實際工作（`--type handoff`）之前，它會先在對話中問你，等你明確核准。
 - **先給計畫，再動手。** 任何修改之前，每個 Bot 都會先說明它的理解與計畫，等你確認。
 - **整合時標明來源。** Nexus 把專業 Bot 的實際結果和自己的分析分開，保留來源，有出入就直說，不硬湊共識。
@@ -61,6 +65,8 @@ flowchart TD
 - **Sentinel**——資安：審查程式碼、相依套件與設定中已確認、可觸及的風險，附證據。唯讀。
 - **Watchdog**——DevOps／SRE：分析 CI/CD 失敗與授權的日誌，建議緩解方式。唯讀；沒有你的核准不會動手修復。
 - **Librarian**——技術文件：讓 README、指南、ADR 與版本說明和程式碼、已核准的決定保持一致。
+
+![Orca 側欄：Bot 團隊與共用群組](docs/screenshots/bot-team.png)
 
 ## 實際案例：讓 App 進入 Alpha
 
@@ -92,7 +98,7 @@ flowchart TD
 
 ## 快速開始
 
-1. **必須先做：** 把 Orca 的聊天預設權限從完整存取權改成「替我核准」或「請求核准」（[原因](#權限與風險)）。
+1. **必須先做：** 在「設定 → 代理程式 → 權限」（Orca 1.4.302）把 Orca 的聊天預設權限從完整存取權改成「替我核准」或「請求核准」（[原因](#權限與風險)）。
 2. 在 Orca 建立十個 Bot，每個建立後立刻設定權限（[runbook 第 1 步](docs/setup-runbook.md#1-建立十個-bot-並設定)）。
 3. 在 repo 根目錄用 `scripts/deploy.sh --all` 部署 SOUL（[第 2 步](docs/setup-runbook.md#2-部署-soulmd)）。
 4. 部署 Nexus 初始記憶，填好團隊索引（[第 3 步](docs/setup-runbook.md#3-nexus-初始記憶)）。
@@ -103,7 +109,7 @@ flowchart TD
 
 ## 權限與風險
 
-> **注意：Bot 建立後的預設權限是完整存取權。** Orca 的聊天預設權限是完整存取權，新 Bot 會沿用它（見 [Orca 的 Bot 安全說明](https://orca.dev/docs/bots/security)）。建立 Bot 之前**必須**先把 Orca 的聊天預設權限改成「替我核准」或「請求核准」（runbook 的前置條件）：每個 Bot 的第一個 Home Chat 用這個權限，runbook 第 4 步也在那裡下指令。建立每個 Bot 之後，再照 runbook 第 1 步立刻改 Bot 的權限，不要停在完整存取權。
+> **注意：Bot 建立後的預設權限是完整存取權。** Orca 的聊天預設權限是完整存取權，新 Bot 會沿用它（見 [Orca 的 Bot 安全說明](https://orca.dev/docs/bots/security)）。建立 Bot 之前**必須**先把 Orca 的聊天預設權限改成「替我核准」或「請求核准」（Orca 1.4.302 在「設定 → 代理程式 → 權限」；見 runbook 的前置條件）：每個 Bot 的第一個 Home Chat 用這個權限，runbook 第 4 步也在那裡下指令。建立每個 Bot 之後，再照 runbook 第 1 步立刻改 Bot 的權限，不要停在完整存取權。
 
 ### 規則保留給你決定的事
 
@@ -114,9 +120,11 @@ flowchart TD
 - **安裝與憑證。** 共通規範禁止每個 Bot 未經你明確核准就安裝 Skills、相依套件或 MCP，或加入憑證。
 - **需求。** 草案不會被當成已核准的需求。
 
+![Orca 項目面板：你用一句話回答 Nexus 的問題，Nexus 才開始核准的工作](docs/screenshots/owner-decision.png)
+
 ### 這些規則靠什麼維持
 
-兩樣東西：每份 SOUL 的指令與內嵌的共通規範，加上你選的 Orca 權限模式。預設是「替我核准」，也就是 Claude Code 的 auto mode：它是分類器，會擋下判斷有風險的操作，但有些操作不經審查直接放行（見[權限預設](#權限預設)的風險）。這些是指令和分類器，不是權限隔離：SOUL.md 是行為指令，不是安全沙箱；共通規範也寫明了這一點。
+兩樣東西：每份 SOUL 的指令與內嵌的共通規範，加上你選的 Orca 權限模式。預設是「替我核准」，也就是 Claude Code 的 auto mode：它是分類器，會擋下判斷有風險的操作，但讀取（預設連工作目錄外的檔案也包括在內），以及在 Bot 自己資料夾和 Orca 加入的額外目錄裡改檔，都不經審查直接放行（見[權限預設](#權限預設)的風險）。這些是指令和分類器，不是權限隔離：SOUL.md 是行為指令，不是安全沙箱；共通規範也寫明了這一點。
 
 ### 權限預設
 
@@ -164,7 +172,7 @@ flowchart TD
 ## 已知限制
 
 1. **要手動建立。** 十個 Bot 要在 Orca 介面逐一建立，沒有單一指令的安裝方式。
-2. **靠規則，不是隔離。** 核准規則是指令。auto mode 是分類器，不是沙箱：讀取和在 Bot 自己資料夾裡改檔都不經審查，它也不知道哪些 Bot 應該唯讀。Bot 會繼承你 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 的登入狀態。
+2. **靠規則，不是隔離。** 核准規則是指令。auto mode 是分類器，不是沙箱：讀取（預設連工作目錄外的檔案也包括在內），以及在 Bot 自己資料夾和 Orca 加入的額外目錄裡改檔，都不經審查，它也不知道哪些 Bot 應該唯讀（見[權限預設](#權限預設)）。Bot 會繼承你 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 的登入狀態。
 3. **測試範圍有限。** 只在 macOS 上的 Orca 1.4.301、繁體中文介面測試過，英文介面的名稱可能不同。除了英文 README 和英文 runbook，大部分文件是繁體中文。
 
 遇到問題見 [docs/troubleshooting.md](docs/troubleshooting.md)。裝好了或卡住了，歡迎填一份 [setup report](../../issues/new?template=setup-report.yml)（英文表單）。

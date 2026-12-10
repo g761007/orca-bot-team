@@ -42,6 +42,10 @@ flowchart TD
     Work ~~~ Never
 ```
 
+![Orca chat: Nexus delegates a check to Sentinel, Sentinel's reply comes back, Nexus hands the fix to Builder and flags a decision for the owner](docs/screenshots/dispatch-and-reply.png)
+
+*Screenshots show Orca's Traditional Chinese UI.*
+
 - **Asking needs no approval; doing does.** Nexus can consult specialists with read-only questions without asking you each time. Before it hands off any actual work (`--type handoff`), it asks you in its chat and waits for your explicit approval.
 - **Plans before changes.** Before any change, every bot explains its understanding and plan and waits for your confirmation.
 - **Labeled synthesis.** Nexus keeps the specialists' actual findings apart from its own analysis, keeps the sources, and reports disagreements instead of forcing a consensus.
@@ -61,6 +65,8 @@ flowchart TD
 - **Sentinel** — security engineer: reviews code, dependencies and configuration for confirmed, reachable risks, with evidence. Read-only.
 - **Watchdog** — DevOps/SRE: analyzes CI/CD failures and authorized logs, and recommends mitigations. Read-only; never fixes anything without your approval.
 - **Librarian** — technical writer: keeps READMEs, guides, ADRs and release notes accurate against the code and approved decisions.
+
+![Orca sidebar showing the bot team and its shared group chat](docs/screenshots/bot-team.png)
 
 ## Real example: getting an app ready for Alpha
 
@@ -92,7 +98,7 @@ Full table: [docs/examples/alpha-readiness.md](docs/examples/alpha-readiness.md)
 
 ## Quick start
 
-1. **Required first:** change Orca's default chat permission from Full access to Approve for me or Ask for approval ([why](#permissions--risks)).
+1. **Required first:** in **Settings → Agents → Permissions** (Orca 1.4.302), change Orca's default chat permission from Full access to Approve for me or Ask for approval ([why](#permissions--risks)).
 2. Create the ten bots in Orca and set each one's permission right after creating it ([runbook step 1](docs/setup-runbook.en.md#1-create-and-configure-the-ten-bots)).
 3. From the repository root, deploy the SOUL files with `scripts/deploy.sh --all` ([step 2](docs/setup-runbook.en.md#2-deploy-soulmd)).
 4. Deploy Nexus's initial memory and fill in its team directory ([step 3](docs/setup-runbook.en.md#3-nexuss-initial-memory)).
@@ -103,7 +109,7 @@ Full steps: [English runbook](docs/setup-runbook.en.md) (condensed) or [繁體�
 
 ## Permissions & risks
 
-> **Warning: a new bot starts in Full access.** Orca's default chat permission is Full access, and a new bot uses it unless you change it (see [Orca's bot security page](https://orca.dev/docs/bots/security)). Before you create the bots, you must change Orca's default chat permission to Approve for me or Ask for approval: each bot's first Home Chat uses it, and step 4 of the runbook runs a command there. Then set each bot's permission right after creating it, as step 1 of the runbook says. Do not leave any bot in Full access.
+> **Warning: a new bot starts in Full access.** Orca's default chat permission is Full access, and a new bot uses it unless you change it (see [Orca's bot security page](https://orca.dev/docs/bots/security)). Before you create the bots, you must change Orca's default chat permission to Approve for me or Ask for approval (in Orca 1.4.302: **Settings → Agents → Permissions**): each bot's first Home Chat uses it, and step 4 of the runbook runs a command there. Then set each bot's permission right after creating it, as step 1 of the runbook says. Do not leave any bot in Full access.
 
 ### What the rules keep with you
 
@@ -114,9 +120,11 @@ Full steps: [English runbook](docs/setup-runbook.en.md) (condensed) or [繁體�
 - **Installs and credentials.** The shared rules forbid every bot to install skills, dependencies or MCP servers, or to add credentials, without your explicit approval.
 - **Requirements.** A draft is never treated as an approved requirement.
 
+![Orca item panel: the owner answers Nexus's question in one line and Nexus starts the approved work](docs/screenshots/owner-decision.png)
+
 ### What keeps it that way
 
-Two things: the instructions in each SOUL file and the shared rules embedded in it, plus the Orca permission mode you choose. The default, Approve for me, is Claude Code's auto mode: a classifier that blocks what it judges risky but lets some actions through without review (see the risks under [Permission default](#permission-default)). These are instructions and a classifier, not permission isolation: a SOUL file is not a security sandbox, and the shared rules say so too.
+Two things: the instructions in each SOUL file and the shared rules embedded in it, plus the Orca permission mode you choose. The default, Approve for me, is Claude Code's auto mode: a classifier that blocks what it judges risky but lets two things through without review: reads, by default even outside the working directory, and edits in the bot's folder and the extra directories Orca adds (see the risks under [Permission default](#permission-default)). These are instructions and a classifier, not permission isolation: a SOUL file is not a security sandbox, and the shared rules say so too.
 
 ### Permission default
 
@@ -124,7 +132,7 @@ Two things: the instructions in each SOUL file and the shared rules embedded in 
 
 - **Risks:** auto mode is a classifier, not a sandbox. Reads (by default even of files outside the working directory), and file edits inside the chat's own folder, are approved without review; for a bot's chat that folder is `~/.orca/bots/<name>`, including its SOUL.md and memory. Other actions go to the classifier, which blocks what it judges risky, but it is not told which bots are meant to be read-only. So the read-only roles are read-only only because of their SOUL rules. When Orca wakes a bot, it also adds extra working directories with --add-dir: the agent-session-attachments folder shared by all bots, the chat's chat-scratch folder and the bot's bot-linked-skills folder. The official docs say files in additional directories follow the same permission rules as the original working directory, so in auto mode any bot may rewrite other chats' attachments in the shared folder without review. Builder and the other writing roles will not show a tool prompt before changing files; only their SOUL rule makes them confirm the plan in the chat first. Bots inherit your global Claude Code MCP servers and plugins, and whatever `gh`, cloud CLIs, `ssh` and other tools in your shell are signed in to.
 - **Use it only if:** this environment has no production credentials; `gh` is signed out or has read-only access; your global Claude Code MCP servers and plugins can't write to accounts or systems you care about (messaging, email, cloud, publishing), and `ssh` can't reach hosts that matter; and you use the bots only on non-sensitive repositories. If any of these is not true, switch to Ask for approval.
-- **To switch to Ask for approval:** on the bot's page, open the gear at the top right → Agent → Permission and choose Ask for approval; new conversations use it. A conversation already open, such as the Home Chat, keeps its permission; change it with the shield icon at the bottom left of the input box. Full access is not recommended in any case.
+- **To switch to Ask for approval:** on the bot's page, open the gear at the top right → Agent → Permissions and choose Ask for approval; new conversations use it. A conversation already open, such as the Home Chat, keeps its permission; change it with the shield icon at the bottom left of the input box. Full access is not recommended in any case.
 
 ### Cost
 
@@ -164,7 +172,7 @@ Every default and where it lives: [docs/customization.md](docs/customization.md)
 ## Known limitations
 
 1. **Setup is manual.** You create the ten bots one by one in Orca's UI; there is no single install command.
-2. **Rules, not isolation.** The approval rules are instructions. Auto mode is a classifier, not a sandbox: it approves reads and edits in a bot's own folder without review, and it is not told which bots are meant to be read-only. Bots inherit your Claude Code MCP servers and plugins and the sign-ins of `gh`, cloud CLIs and `ssh` in your shell.
+2. **Rules, not isolation.** The approval rules are instructions. Auto mode is a classifier, not a sandbox: without review it lets through reads, by default even outside the working directory, and edits in a bot's folder and the extra directories Orca adds; it is not told which bots are meant to be read-only ([details](#permission-default)). Bots inherit your Claude Code MCP servers and plugins and the sign-ins of `gh`, cloud CLIs and `ssh` in your shell.
 3. **Narrowly tested.** Only on Orca 1.4.301 on macOS with the Traditional Chinese UI, so English UI labels may differ. Most docs beyond this README and the English runbook are in Traditional Chinese.
 
 When something goes wrong, see [docs/troubleshooting.md](docs/troubleshooting.md) (Traditional Chinese). Got it working, or got stuck? Please file a [setup report](../../issues/new?template=setup-report.yml).
