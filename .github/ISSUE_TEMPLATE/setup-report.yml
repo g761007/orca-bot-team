@@ -1,0 +1,78 @@
+name: Setup report
+description: Tell us how setting up the bot team went, whether it worked or where you got stuck.
+title: "[Setup report] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying this template. Reports like this show which setup steps need work.
+
+        This issue is public. Do not include names, paths, bot IDs, tokens or anything else private.
+  - type: input
+    id: orca-version
+    attributes:
+      label: Orca version
+      placeholder: "e.g. 1.4.301"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      placeholder: "e.g. 15.5"
+    validations:
+      required: true
+  - type: checkboxes
+    id: changes
+    attributes:
+      label: What did you change from the defaults?
+      description: Leave all unchecked if you used the defaults.
+      options:
+        - label: Language
+        - label: Time zone
+        - label: Roles (added, removed or rewrote a bot)
+        - label: Permission mode (e.g. switched to Ask for approval)
+  - type: input
+    id: time-spent
+    attributes:
+      label: How long did setup take?
+      placeholder: "e.g. 50 minutes"
+  - type: dropdown
+    id: stuck-step
+    attributes:
+      label: Where did you get stuck?
+      options:
+        - I did not get stuck
+        - "Prerequisites (default chat permission)"
+        - "1. Create and configure the ten bots"
+        - "2. Deploy SOUL.md"
+        - "3. Nexus's initial memory"
+        - "4. Start a new Home Chat"
+        - "5. Avatars"
+        - "6. Group"
+        - "7. Verify"
+    validations:
+      required: true
+  - type: textarea
+    id: stuck-details
+    attributes:
+      label: What happened there?
+      description: What you did, what you expected and what you saw. Remove anything private from logs or screenshots.
+  - type: dropdown
+    id: checklist
+    attributes:
+      label: Did you complete the acceptance checklist?
+      description: docs/acceptance-checklist.md
+      options:
+        - Yes, every item passed
+        - Partly (some items failed or were not tested)
+        - "No"
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public issue
+      options:
+        - label: I understand this issue is public.
+          required: true

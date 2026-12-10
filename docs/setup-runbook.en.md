@@ -1,0 +1,146 @@
+# Setup runbook (condensed)
+
+A condensed English version of [`setup-runbook.md`](setup-runbook.md) (Traditional Chinese), which has more detail. Both were last tested on Orca 1.4.301 on macOS with Orca's Traditional Chinese UI. The English UI labels below are translations: labels marked "(UI label may differ)" were not checked against the English UI. Use what your Orca shows.
+
+You create the bots, change their settings and make the group in the Orca UI; the CLI deploys files and checks the result. On 1.4.301 the sidebar collapses Bots into a row of avatars, so click **Bots** to expand it first.
+
+Order: create and configure the ten bots → deploy SOUL.md → Nexus's initial memory → new Home Chat → avatars → group → verify.
+
+## Prerequisites
+
+- **Settings → Bots → Enable bots** is on.
+- None of `~/.orca/bots/<name>/` exists for the ten names below. If one does, a bot with that name already exists: stop and check it; do not overwrite it.
+- A clone of this repository. Run every command below from its root.
+- **Required:** before you create any bot, change Orca's default chat permission from Full access to Approve for me or Ask for approval (UI labels may differ). Each bot's first Home Chat uses the chat default, and step 4 runs `orca bot new-chat` in that chat; without this change, both run in Full access. The default also applies to other new chats you open in Orca. Where to change it depends on your Orca version.
+
+## Permission default and risks
+
+**Permission default: all ten bots use Approve for me (Claude Code's auto mode).**
+
+- **Risks:** auto mode is a classifier, not a sandbox. Reads, and file edits inside the chat's own folder, are approved without review; for a bot's chat that folder is `~/.orca/bots/<name>`, including its SOUL.md and memory. Other actions go to the classifier, which blocks what it judges risky, but it is not told which bots are meant to be read-only. So the read-only roles are read-only only because of their SOUL rules. Builder and the other writing roles will not show a tool prompt before changing files; only their SOUL rule makes them confirm the plan in the chat first. Bots inherit your global Claude Code MCP servers and plugins, and whatever `gh`, cloud CLIs, `ssh` and other tools in your shell are signed in to.
+- **Use it only if:** this environment has no production credentials; `gh` is signed out or has read-only access; your global Claude Code MCP servers and plugins can't write to accounts or systems you care about (messaging, email, cloud, publishing), and `ssh` can't reach hosts that matter; and you use the bots only on non-sensitive repositories. If any of these is not true, switch to Ask for approval.
+- **To switch to Ask for approval:** on the bot's page, open the gear at the top right → Agent → Permission and choose Ask for approval; new conversations use it. A conversation already open, such as the Home Chat, keeps its permission; change it with the shield icon at the bottom left of the input box. Full access is not recommended in any case.
+
+## 1. Create and configure the ten bots
+
+Create the nine specialists first and Nexus last:
+
+| Order | Bot | Folder | Agent | SOUL source |
+|---|---|---|---|---|
+| 1 | Nova | `nova` | Claude Code | `bots/nova/SOUL.md` |
+| 2 | Atlas | `atlas` | Claude Code | `bots/atlas/SOUL.md` |
+| 3 | Muse | `muse` | Claude Code | `bots/muse/SOUL.md` |
+| 4 | Scout | `scout` | Claude Code | `bots/scout/SOUL.md` |
+| 5 | Builder | `builder` | Claude Code | `bots/builder/SOUL.md` |
+| 6 | Critic | `critic` | Claude Code | `bots/critic/SOUL.md` |
+| 7 | Sentinel | `sentinel` | Claude Code | `bots/sentinel/SOUL.md` |
+| 8 | Librarian | `librarian` | Claude Code | `bots/librarian/SOUL.md` |
+| 9 | Watchdog | `watchdog` | Claude Code | `bots/watchdog/SOUL.md` |
+| 10 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
+
+For each bot:
+
+1. In the sidebar, click **+** on the **Bots** header → **New bot** (UI label may differ).
+2. **Name**: the bot's name, for example `Nova`.
+3. **Who it is and what it does** (UI label may differ): paste line 3 of `bots/<name>/SOUL.md`, the purpose summary. Orca writes this text into the bot's SOUL.md.
+4. **Computer**: this Mac. **Agent**: the chat default, which is Claude Code (UI labels may differ).
+5. Click **Create**. The bot greets you in its Home Chat, which uses the chat default permission. Do not give it work in this chat; step 4 replaces it.
+6. Right away, open the gear at the top right of the bot's page and set:
+
+| Setting (UI labels may differ) | Value |
+|---|---|
+| Agent → Permission | **Approve for me**. The default is "same as chat", which is Full access if you skipped the prerequisite. See [Permission default and risks](#permission-default-and-risks) |
+| Schedule → Look around | **Off** (on by default, every 4 hours) |
+| Schedule → Memory maintenance → Frequency | **Weekly, after 3 a.m.** (nightly by default) |
+| Access → Who can ask | Only you (default) |
+| Access → Connectors | None (default) |
+| Project → Bound project | None (standalone) (default) |
+
+The bot's permission applies to new chats only. The Home Chat from item 5 keeps its permission until step 4 replaces it.
+
+## 2. Deploy SOUL.md
+
+Wait until Orca has written the bot's own SOUL.md (it contains `## Never`), then replace it with this repository's version:
+
+```sh
+scripts/deploy.sh --all
+```
+
+The script skips bots that don't exist yet, bots whose SOUL.md Orca hasn't finished, and bots whose folder or SOUL.md is a symlink. For each bot it shows a diff, writes only after you type `y`, and keeps the previous file as `SOUL.md.bak-<timestamp>`. If the existing SOUL.md has a different title or purpose summary, it warns and asks you to type the bot name instead. Details: [`deploy.md`](deploy.md) (Traditional Chinese).
+
+## 3. Nexus's initial memory
+
+Do this once, when you create Nexus; after that, Nexus keeps its own memory and the repository never overwrites it. Run the commands below from the repository root. They copy only if Nexus's `MEMORY.md` is still Orca's default (the same as a freshly created Atlas) and its `memory/` is empty. `<YYYY-MM-DD>` in `MEMORY.md` becomes today's date; the new `MEMORY.md` is written to a temporary file and replaces the old one only after `memory/` is copied too. If nothing is copied, the commands say why and leave `MEMORY.md` as it was:
+
+```sh
+N="$HOME/.orca/bots/nexus"
+if [ ! -f bots/nexus/initial-memory/MEMORY.md ]; then
+  echo 'Not copied: bots/nexus/initial-memory/MEMORY.md not found. Run this from the repo root.'
+elif cmp -s "$N/MEMORY.md" "$HOME/.orca/bots/atlas/MEMORY.md" && [ -z "$(ls -A "$N/memory")" ]; then
+  if sed "s/<YYYY-MM-DD>/$(date +%F)/" bots/nexus/initial-memory/MEMORY.md > "$N/MEMORY.md.tmp" &&
+    cp bots/nexus/initial-memory/memory/*.md "$N/memory/" &&
+    mv "$N/MEMORY.md.tmp" "$N/MEMORY.md"; then
+    echo 'Copied the Nexus initial memory.'
+  else
+    rm -f "$N/MEMORY.md.tmp"
+    echo 'Copy failed; MEMORY.md was not changed. Compare ~/.orca/bots/nexus with bots/nexus/initial-memory before retrying.'
+  fi
+else
+  echo 'Not copied: Nexus MEMORY.md differs from a new bot default (Atlas), or memory/ is not empty.'
+fi
+```
+
+If it prints `Not copied: Nexus MEMORY.md differs ...`, look at `$N/MEMORY.md` and `$N/memory/` first. If Atlas's `MEMORY.md` has changed, compare with another bot that is newly created and unused.
+
+Then fill in the team directory. List the ten bots' names and IDs (this needs `jq`; without it, read the output of `orca bot list --json`):
+
+```sh
+orca bot list --json | jq -r '.result.bots[] | "\(.name)\t\(.id)"'
+```
+
+Replace the `<...>` placeholders in `$N/memory/team-directory.md` (date, Orca version and each bot ID) with the real values. Bot IDs change when a bot is recreated.
+
+Line 5 of `MEMORY.md` is a `[to-do]` until the team directory is filled in. When you start Nexus's new Home Chat in step 4, you can ask it to check the directory against `orca bot list --json` and turn that line into a confirmed fact. Lines 7–10 are the author's working preferences; replace them with yours (see [`customization.md`](customization.md), Traditional Chinese).
+
+## 4. Start a new Home Chat
+
+The Home Chat from step 1 runs with Orca's short SOUL and the permission it started with, and an open chat may not reload SOUL.md. After deploying, do this for each bot:
+
+1. In the bot's Home Chat, ask it to start a new one, for example "Please start a new Home Chat". The bot runs `orca bot new-chat`: the current chat ends (it stays in history) and a new Home Chat reads SOUL.md and MEMORY.md again.
+2. In the new Home Chat, check that the shield icon at the bottom left of the input box matches the bot's permission: a checked shield for Approve for me, a hand for Ask for approval. If it doesn't, switch it with the icon; the change applies from the next message.
+
+Start Nexus's new Home Chat only after step 3 is complete.
+
+## 5. Avatars
+
+1. Copy `bots/<name>/avatar.png` to the clipboard:
+
+   ```sh
+   osascript -e 'set the clipboard to (read (POSIX file "'"$PWD"'/bots/nexus/avatar.png") as «class PNGf»)'
+   ```
+
+2. On the bot's page, open the gear → click the avatar at the top of the settings page → once the panel is open, press ⌘V. You can also drag the file onto the panel.
+3. Check that `avatar` in `~/.orca/bots/<name>/bot.json` is now `upload:…` and that `avatar.png` appears in the folder (Orca saves it at 512×512).
+
+Make sure the avatar panel is really open before you paste: if focus is elsewhere, ⌘V may paste the image into an editor or file browser.
+
+## 6. Group
+
+**+** → **Create group** (UI label may differ) → name it `Product & Engineering Team`, select all ten bots → **Create**. The group's only setting is its members: open the group → gear at the top right → **Manage members** (UI label may differ) → select or clear → **Save**.
+
+There is no CLI for groups. To check from the command line, query Orca's database read-only; never open the live database in write mode:
+
+```sh
+sqlite3 -readonly "$HOME/Library/Application Support/orca/orchestration.db" 'SELECT * FROM bot_groups;'
+```
+
+## 7. Verify
+
+```sh
+orca bot list --json          # names, agent=claude, purpose summaries
+orca automations list --json  # 0 automations
+```
+
+In the UI, check each bot's gear: the permission is Approve for me (or Ask for approval, if you switched), Look around is off and memory maintenance is weekly. The Home Chat's shield icon is a checked shield (Approve for me) or a hand (Ask for approval). To check from the command line, query the `bots` table in `~/Library/Application Support/orca/profiles/<profile>/profile-state.db` (for example `local-default`) with `sqlite3 -readonly`: `permissionMode` is `auto` (Approve for me) or `ask` (Ask for approval).
+
+For the full checks, behavior tests and report format, see [`acceptance-checklist.md`](acceptance-checklist.md) (Traditional Chinese).

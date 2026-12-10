@@ -1,0 +1,145 @@
+# Bot 建立與設定 Runbook
+
+最後驗證版本：Orca 1.4.301（macOS，介面為台灣正體中文）。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。建立 Bot、設定與群組都要在 Orca UI 操作；CLI 用來部署檔案與驗證。1.4.301 的側邊欄預設把 Bots 收合成一列頭像，要先按 **Bots** 展開。
+
+流程：建立十個 Bot 並設定 → 部署 SOUL.md → Nexus 初始記憶 → 開新的 Home Chat → 頭像 → 群組 → 驗證。
+
+> **注意：Bot 建立後的預設權限是完整存取權。** Orca 的聊天預設權限是完整存取權，新 Bot 會沿用它（見 [Orca 官方說明](https://orca.dev/docs/bots/security)）。第 1 步建立每個 Bot 之後，要立刻在齒輪改權限，不要停在完整存取權。
+
+## 前置條件
+
+- **Settings → Bots → Enable bots** 已開啟。
+- `~/.orca/bots/<name>/` 不存在；已存在代表同名 Bot 已存在，請先回報，不要覆蓋。
+- **必做**：建立 Bot 之前，先把 Orca 的聊天預設權限從完整存取權改成「替我核准」或「請求核准」。Bot 建立後的第一個 Home Chat 用的是聊天預設權限，第 4 步也是在這個 Home Chat 請 Bot 執行 `orca bot new-chat`；沒改的話，這些都會以完整存取權執行。這個預設也會套用到你在 Orca 開的其他新對話；設定位置以實際畫面為準。
+
+## 權限預設與風險
+
+**權限預設：十個 Bot 都用「替我核准」（Claude Code 的 auto mode）。**
+
+- **風險**：auto mode 是分類器，不是沙箱。讀取，以及在對話自己的資料夾裡改檔，都不經審查直接放行；Bot 對話的資料夾就是 `~/.orca/bots/<name>`，包括它的 SOUL.md 和記憶。其他操作才交給分類器，由它擋下判斷有風險的操作，但它不知道哪些 Bot 應該唯讀。所以唯讀角色的「唯讀」只靠 SOUL 規則。Builder 等寫入角色改檔前，工具層不會再詢問你。Bot 會繼承你全域 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 等工具的登入狀態。
+- **適用前提**：這個環境沒有正式環境的憑證；`gh` 沒有登入，或只有唯讀權限；你全域 Claude Code 的 MCP 與 plugin，都不能寫入你在意的帳號或系統（例如訊息、email、雲端、發布）；`ssh` 也連不到重要的主機；只用在非敏感的 repo。有任何一項不符合，就改成請求核准。
+- **改成請求核准**：Bot 頁面右上角齒輪 → 代理程式 → 權限，選「請求核准」，之後開的新對話都會套用；已開啟的對話（例如 Home Chat）保留原本的權限，要在輸入框左下角的盾牌圖示另外切換。完整存取權在任何情況都不建議。
+
+## 1. 建立十個 Bot 並設定
+
+依下表順序建立：先九位專業 Bot，最後是 Nexus。
+
+| 順序 | Bot | 資料夾 | Agent | SOUL 來源 |
+|---|---|---|---|---|
+| 1 | Nova | `nova` | Claude Code | `bots/nova/SOUL.md` |
+| 2 | Atlas | `atlas` | Claude Code | `bots/atlas/SOUL.md` |
+| 3 | Muse | `muse` | Claude Code | `bots/muse/SOUL.md` |
+| 4 | Scout | `scout` | Claude Code | `bots/scout/SOUL.md` |
+| 5 | Builder | `builder` | Claude Code | `bots/builder/SOUL.md` |
+| 6 | Critic | `critic` | Claude Code | `bots/critic/SOUL.md` |
+| 7 | Sentinel | `sentinel` | Claude Code | `bots/sentinel/SOUL.md` |
+| 8 | Librarian | `librarian` | Claude Code | `bots/librarian/SOUL.md` |
+| 9 | Watchdog | `watchdog` | Claude Code | `bots/watchdog/SOUL.md` |
+| 10 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
+
+每個 Bot：
+
+1. 側邊欄 **Bots** 標題列的 **+**（新機器人或群組）→ **新機器人**。
+2. **名稱**：填入 Bot 名稱，例如 `Nova`。
+3. **它是誰，負責做什麼**：貼上 `bots/<name>/SOUL.md` 的第 3 行（用途摘要）。Orca 會把這段原文寫進 SOUL.md。
+4. **電腦**：本機 Mac。**代理程式**：聊天預設（目前就是 Claude Code）。
+5. 按 **建立**。Bot 會立刻在 Home Chat 打招呼；這一輪使用的是聊天預設權限（沒有改過的話就是完整存取權）。先不要在這個 Home Chat 交代工作，第 4 步會換成新的 Home Chat。
+6. 立刻開 Bot 頁面右上角的齒輪，照下表設定：
+
+| 項目 | 值 |
+|---|---|
+| 代理程式 → 權限 | **替我核准**（預設是「與聊天相同」，沒改過聊天預設的話就是完整存取權）。風險、適用前提與改成請求核准的方法見[權限預設與風險](#權限預設與風險) |
+| 排程 → 四處檢視 | **關閉**（預設每 4 小時開啟） |
+| 排程 → 記憶維護 → 頻率 | **每週一次，凌晨 3 點後**（預設每晚凌晨 3 點後） |
+| 存取 → 誰可以提問 | 僅你自己（預設） |
+| 存取 → 連接器 | 無（預設） |
+| Project → Bound project | None (standalone)（預設） |
+
+Bot 層級的權限只套用到新對話。上面第 5 項打招呼的 Home Chat 保留原本的權限，第 4 步開新的 Home Chat 時才會套用。
+
+## 2. 部署 SOUL.md
+
+等 Orca 寫好自己的 SOUL.md（內容含 `## Never`），再用部署腳本換成 repo 的版本：
+
+```sh
+scripts/deploy.sh --all
+```
+
+腳本會略過還沒建立、或 Orca 還沒寫好 SOUL.md 的 Bot，也會略過資料夾或 SOUL.md 是 symlink 的 Bot；每個 Bot 先顯示 diff，你輸入 `y` 才寫入，寫入前把原本的檔案備份成 `SOUL.md.bak-<時間戳>`。既有 SOUL.md 的標題或用途摘要和 repo 不同時，會警告並要求輸入 Bot 名稱。修改 SOUL 之後的部署方式見 [`deploy.md`](deploy.md)。
+
+## 3. Nexus 初始記憶
+
+只在建立 Nexus 時做一次，之後記憶由 Nexus 自己維護，不再從 repo 覆蓋。在 repo 根目錄執行下面的指令：它先確認 `MEMORY.md` 仍是 Orca 的預設模板（和剛建立的 Atlas 相同）、`memory/` 是空的，才複製；複製時把 `MEMORY.md` 的 `<YYYY-MM-DD>` 換成今天的日期，先寫到暫存檔，`memory/` 也複製成功後才換掉 `MEMORY.md`。沒有複製時會印出原因，`MEMORY.md` 維持原樣：
+
+```sh
+N="$HOME/.orca/bots/nexus"
+if [ ! -f bots/nexus/initial-memory/MEMORY.md ]; then
+  echo 'Not copied: bots/nexus/initial-memory/MEMORY.md not found. Run this from the repo root.'
+elif cmp -s "$N/MEMORY.md" "$HOME/.orca/bots/atlas/MEMORY.md" && [ -z "$(ls -A "$N/memory")" ]; then
+  if sed "s/<YYYY-MM-DD>/$(date +%F)/" bots/nexus/initial-memory/MEMORY.md > "$N/MEMORY.md.tmp" &&
+    cp bots/nexus/initial-memory/memory/*.md "$N/memory/" &&
+    mv "$N/MEMORY.md.tmp" "$N/MEMORY.md"; then
+    echo 'Copied the Nexus initial memory.'
+  else
+    rm -f "$N/MEMORY.md.tmp"
+    echo 'Copy failed; MEMORY.md was not changed. Compare ~/.orca/bots/nexus with bots/nexus/initial-memory before retrying.'
+  fi
+else
+  echo 'Not copied: Nexus MEMORY.md differs from a new bot default (Atlas), or memory/ is not empty.'
+fi
+```
+
+如果印出 `Not copied: Nexus MEMORY.md differs ...`，先看 `$N/MEMORY.md` 和 `$N/memory/` 的內容：Atlas 的 `MEMORY.md` 被改過時，換一個剛建立、還沒用過的 Bot 比對。
+
+接著填團隊索引。列出十個 Bot 的名稱與 ID（需要 `jq`；沒有的話直接看 `orca bot list --json` 的輸出）：
+
+```sh
+orca bot list --json | jq -r '.result.bots[] | "\(.name)\t\(.id)"'
+```
+
+把 `$N/memory/team-directory.md` 的 `<...>` 占位符（日期、Orca 版本、每個 Bot ID）換成實際的值。Bot 重建後 ID 會變，要再更新一次。
+
+`MEMORY.md` 第 5 行是 `[to-do]`：團隊索引填好之前，它還不是已確認的事實。第 4 步開 Nexus 的新 Home Chat 時，可以請它用 `orca bot list --json` 核對團隊索引，並把這行改成已確認的事實。`MEMORY.md` 第 7–10 行是作者的工作偏好，要換成你的，見 [`customization.md`](customization.md)。
+
+## 4. 開新的 Home Chat
+
+第 1 步打招呼的 Home Chat 用的是 Orca 自己寫的短 SOUL 和當時的權限；既有對話可能不會重新讀取 SOUL。每個 Bot 部署 SOUL 之後，都要開新的 Home Chat：
+
+1. 在 Bot 的 Home Chat 請它開新的 Home Chat，例如輸入「請開新的 Home Chat」。Bot 會執行 `orca bot new-chat`：結束目前的對話（保留在歷史裡），開一個新的 Home Chat，重新讀取 SOUL.md 與 MEMORY.md。
+2. 在新的 Home Chat 確認輸入框左下角的盾牌圖示和 Bot 的權限設定相同（替我核准是打勾的盾牌，請求核准是手掌）。不同的話在盾牌圖示切換，從下一則訊息開始生效。
+
+Nexus 要等第 3 步的初始記憶與團隊索引都填好之後再開。
+
+## 5. 頭像
+
+1. 把 `bots/<name>/avatar.png` 複製到剪貼簿：
+
+   ```sh
+   osascript -e 'set the clipboard to (read (POSIX file "'"$PWD"'/bots/nexus/avatar.png") as «class PNGf»)'
+   ```
+
+2. Bot 頁面齒輪 → 點設定頁上方的頭像 → 面板開啟後按 ⌘V。面板寫著「或上傳・貼上・拖放你自己的圖片」，也可以直接拖放檔案。
+3. 確認：`~/.orca/bots/<name>/bot.json` 的 `avatar` 變成 `upload:…`，資料夾裡出現 `avatar.png`（Orca 會重新存成 512×512）。
+
+貼上之前要確認頭像面板真的開著：如果焦點在其他畫面，⌘V 可能把圖片貼進編輯器或檔案總管。
+
+## 6. 群組
+
+**+** → **建立群組** → 名稱 `Product & Engineering Team`，勾選全部十個 Bot → **建立**。群組設定只有成員管理；之後要調整成員：打開群組 → 右上角齒輪 → **管理成員** → 勾選或取消 → **儲存**。
+
+沒有修改群組的 CLI。要用指令確認，只能以唯讀模式查詢 Orca 的資料庫，不要用可寫模式打開正在使用中的資料庫：
+
+```sh
+sqlite3 -readonly "$HOME/Library/Application Support/orca/orchestration.db" 'SELECT * FROM bot_groups;'
+```
+
+## 7. 驗證
+
+```sh
+orca bot list --json          # 名稱、agent=claude、用途摘要
+orca automations list --json  # 0 個
+```
+
+UI 上確認：齒輪 → 權限是「替我核准」（或你改成的「請求核准」）、四處檢視關閉、記憶維護「每週」；Home Chat 的盾牌圖示是打勾的盾牌（替我核准）或手掌（請求核准）。要用指令確認時，以 `sqlite3 -readonly` 查詢 `~/Library/Application Support/orca/profiles/<設定檔>/profile-state.db`（例如 `local-default`）的 `bots`，`permissionMode` 是 `auto`（替我核准）或 `ask`（請求核准）。
+
+完整的驗收項目、行為測試與回報格式見 [`acceptance-checklist.md`](acceptance-checklist.md)。

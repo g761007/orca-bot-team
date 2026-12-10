@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# Deploy bots/<name>/SOUL.md from this repo to ~/.orca/bots/<name>/SOUL.md.
+#
+# For each bot: skip it if Orca has not created it yet or if its folder or
+# SOUL.md is a symlink, show the diff, ask for confirmation, back up the
+# current SOUL.md with a timestamp, then replace it through a temporary file
+# in the same folder. If the existing SOUL.md has a different title or
+# purpose summary (it may belong to an unrelated bot with the same name),
+# warn and require the bot name instead of y.
+# Only SOUL.md is written. MEMORY.md, memory/, AGENTS.md, CLAUDE.md and
+# bot.json are never touched.
+#
+# Usage: scripts/deploy.sh [--dry-run] (--all | <bot>...)
+
+set -euo pipefail
+
+ALL_BOTS="nexus nova atlas muse scout builder critic sentinel watchdog librarian"
+REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
+BOTS_DIR="$HOME/.orca/bots"
+
+usage() {
+  cat <<EOF
+Usage: scripts/deploy.sh [--dry-run] (--all | <bot>...)
+
+Deploy bots/<bot>/SOUL.md to $BOTS_DIR/<bot>/SOUL.md.
+
+  --all       Deploy all ten bots: $ALL_BOTS
+  --dry-run   Show what would change; write nothing
+  -h, --help  Show this help
+
+Each bot is shown as a diff and written only after you answer y. If the
+existing SOUL.md has a different title or purpose summary, you must type the
+bot name instead. The previous SOUL.md is kept as SOUL.md.bak-<timestamp> in
+the same folder. Bots whose folder or SOUL.md is a symlink are skipped.
+EOF
+}
+
+# Add a bot to the list once, however many times it is named.
+add_bot() {
+  case " $bots " in
+    *" $1 "*) ;;
+    *) bots="$bots $1" ;;
+  esac
+}
+
+# Print the first "# " heading and the first non-empty, non-heading line after it.
+title_and_summary() {
+  awk '
+    !title && /^# / { title = $0; next }
+    title && !summary && NF && !/^#/ { summary = $0 }
+    END { print title; print summary }
+  ' "$1"
+}
+
+dry_run=0
+bots=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    --all) for b in $ALL_BOTS; do add_bot "$b"; done ;;
+    -h|--help) usage; exit 0 ;;
+    -*) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
+    *)
+      case " $ALL_BOTS " in
+        *" $arg "*) add_bot "$arg" ;;
+        *) echo "Unknown bot: $arg (expected one of: $ALL_BOTS)" >&2; exit 2 ;;
+      esac
+      ;;
+  esac
+done
+
+if [ -z "$bots" ]; then
+  usage >&2
+  exit 2
+fi
+
+tmp=""
+trap 'if [ -n "$tmp" ]; then rm -f "$tmp"; fi' EXIT
+
+timestamp="$(date +%Y%m%d-%H%M%S)"
+deployed=0 unchanged=0 skipped=0 declined=0
+
+for bot in $bots; do
+  src="$REPO_ROOT/bots/$bot/SOUL.md"
+  dir="$BOTS_DIR/$bot"
+  dest="$dir/SOUL.md"
+  echo "== $bot"
+
+  if [ ! -f "$src" ]; then
+    echo "Error: $src not found. Run this script from a complete copy of the repo." >&2
+    exit 1
+  fi
+  if [ -L "$dir" ]; then
+    echo "   Skipped: $dir is a symlink. Deploy to it by hand if that is intended."
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ ! -d "$dir" ]; then
+    echo "   Skipped: $dir does not exist. Create the bot in Orca first (docs/setup-runbook.md)."
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ -L "$dest" ]; then
+    echo "   Skipped: $dest is a symlink. Deploy to it by hand if that is intended."
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if [ ! -f "$dest" ]; then
+    echo "   Skipped: $dest does not exist yet. Wait for Orca to write it, then run again."
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if ! grep -q '^## Never' "$dest"; then
+    echo "   Skipped: $dest has no '## Never' section. Either Orca has not finished writing it, or it was removed by hand."
+    echo "   Check the file. If you removed the section on purpose, back up the file and copy bots/$bot/SOUL.md by hand."
+    skipped=$((skipped + 1))
+    continue
+  fi
+  if cmp -s "$src" "$dest"; then
+    echo "   Already up to date."
+    unchanged=$((unchanged + 1))
+    continue
+  fi
+
+  diff -u "$dest" "$src" || true
+
+  mismatch=0
+  if [ "$(title_and_summary "$dest")" != "$(title_and_summary "$src")" ]; then
+    mismatch=1
+    echo
+    echo "   !!! WARNING: the title or purpose summary of $dest differs from bots/$bot/SOUL.md."
+    echo "   !!! It may belong to a different bot that happens to use the folder name '$bot'."
+    echo "   !!! Read the diff above before replacing it."
+  fi
+
+  if [ "$dry_run" -eq 1 ]; then
+    echo "   Dry run: would back up and replace $dest."
+    continue
+  fi
+
+  answer=""
+  confirmed=0
+  if [ "$mismatch" -eq 1 ]; then
+    printf '   To replace it anyway, type the bot name (%s); anything else skips it: ' "$bot"
+    read -r answer || true
+    if [ "$answer" = "$bot" ]; then confirmed=1; fi
+  else
+    printf '   Replace %s with the diff above? [y/N] ' "$dest"
+    read -r answer || true
+    case "$answer" in
+      y|Y|yes|YES) confirmed=1 ;;
+    esac
+  fi
+  if [ "$confirmed" -ne 1 ]; then
+    echo "   Not changed."
+    declined=$((declined + 1))
+    continue
+  fi
+
+  backup="$dest.bak-$timestamp"
+  n=1
+  while [ -e "$backup" ] || [ -L "$backup" ]; do
+    backup="$dest.bak-$timestamp-$n"
+    n=$((n + 1))
+  done
+  cp -p "$dest" "$backup"
+
+  # Write a temporary file next to SOUL.md (keeping its permissions), then
+  # rename it over SOUL.md so Orca never reads a half-written file.
+  tmp="$(mktemp "$dir/.SOUL.md.XXXXXX")"
+  cp -p "$dest" "$tmp"
+  cat "$src" > "$tmp"
+  mv -f "$tmp" "$dest"
+  tmp=""
+  if cmp -s "$src" "$dest"; then
+    echo "   Deployed. Previous version: $backup"
+    deployed=$((deployed + 1))
+  else
+    echo "   Error: $dest does not match $src after writing. Previous version: $backup" >&2
+    exit 1
+  fi
+done
+
+echo
+if [ "$dry_run" -eq 1 ]; then
+  echo "Dry run finished; nothing was written."
+else
+  echo "Deployed: $deployed  Up to date: $unchanged  Declined: $declined  Skipped: $skipped"
+  if [ "$deployed" -gt 0 ]; then
+    echo "Start a new Home Chat with each deployed bot so it reads the new SOUL.md."
+  fi
+fi
