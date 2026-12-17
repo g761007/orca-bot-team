@@ -44,6 +44,9 @@ EOF
 }
 
 die() { echo "Error: $*" >&2; exit 2; }
+# A temporary file being written, removed on exit if it was not moved into place.
+tmp=""
+trap 'if [ -n "$tmp" ]; then rm -f "$tmp"; fi' EXIT
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 mode="setup"
@@ -55,6 +58,13 @@ for arg in "$@"; do
     *) echo "Unknown option: $arg" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# The repo path is written into Nexus's skill inside double-quoted shell and
+# AppleScript strings, so refuse characters that would break out of them.
+case "$REPO_ROOT" in
+  *[\"\'\`\$\\]*|*"
+"*) die "the repository path contains a quote, backtick, \$, backslash or newline: $REPO_ROOT. Move the clone to a plain path." ;;
+esac
 
 command -v jq >/dev/null 2>&1 || die "jq is required (macOS 15 and later include it; otherwise: brew install jq)."
 command -v orca >/dev/null 2>&1 || die "orca CLI not found on PATH."
@@ -68,32 +78,31 @@ else
 fi
 [ -f "$MANIFEST" ] || die "$MANIFEST not found. Run this script from a complete copy of the repo."
 
-# Rows as name<TAB>folder<TAB>agent<TAB>model<TAB>effort<TAB>look_around, with
-# empty model/effort turned into "-" so `read` does not merge empty fields.
-rows="$(awk -F'\t' '
+# Validate the manifest and print its rows as
+# name<TAB>folder<TAB>agent<TAB>model<TAB>effort<TAB>look_around, with empty
+# model/effort turned into "-" so `read` does not merge empty fields.
+rows="$(awk -F'\t' -v file="$MANIFEST" '
+  function fail(msg) { printf "Error: %s line %d: %s\n", file, NR, msg > "/dev/stderr"; bad = 1; exit 2 }
   /^#/ || !NF { next }
   {
-    if (NF != 6) { printf "bad\t%d\n", NR; next }
+    if (NF != 6) fail("expected 6 tab-separated fields, found " NF ".")
+    if ($1 == "") fail("name is empty.")
+    if ($2 !~ /^[a-z0-9-]+$/) fail("folder \"" $2 "\" must use only a-z, 0-9 and -.")
+    if ($3 == "") fail("agent for " $1 " is empty.")
+    if ($6 != "on" && $6 != "off") fail("look_around for " $1 " must be on or off.")
+    if (tolower($1) in seen_name) fail($1 " is listed twice.")
+    if ($2 in seen_folder) fail("folder " $2 " is listed twice.")
+    seen_name[tolower($1)] = 1; seen_folder[$2] = 1
     for (i = 4; i <= 5; i++) if ($i == "") $i = "-"
     print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6
+    count++
   }
-' OFS='\t' "$MANIFEST")"
-[ -n "$rows" ] || die "$MANIFEST has no bots."
+  END { if (!bad && !count) { printf "Error: %s has no bots.\n", file > "/dev/stderr"; exit 2 } }
+' "$MANIFEST")" || exit 2
 
 names=() folders=() agents=() models=() efforts=() looks=()
 while IFS=$'\t' read -r name folder agent model effort look; do
-  [ "$name" != "bad" ] || die "$MANIFEST line $folder: expected 6 tab-separated fields."
-  case "$folder" in
-    *[!a-z0-9-]*|"") die "$MANIFEST: folder '$folder' must use only a-z, 0-9 and -." ;;
-  esac
   [ -f "$REPO_ROOT/bots/$folder/SOUL.md" ] || die "$MANIFEST: bots/$folder/SOUL.md not found."
-  case "$look" in on|off) ;; *) die "$MANIFEST: look_around for $name must be on or off." ;; esac
-  [ -n "$agent" ] || die "$MANIFEST: agent for $name is empty."
-  for n in "${names[@]+"${names[@]}"}"; do
-    if [ "$(lower "$n")" = "$(lower "$name")" ]; then
-      die "$MANIFEST: $name is listed twice."
-    fi
-  done
   names+=("$name") folders+=("$folder") agents+=("$agent")
   models+=("$model") efforts+=("$effort") looks+=("$look")
 done <<EOF
@@ -275,7 +284,7 @@ directory_state() {
 # is the current one, so any "full-access" there makes the bot UNKNOWN, never a
 # pass. Sets perm_result (PASS, FAIL or UNKNOWN), perm_detail and perm_home.
 permission_check() {
-  local db payload i result mode home ok=0 checked=0 bad="" unknown=""
+  local db payload i results mode home bot_ok ok=0 checked=0 bad="" unknown=""
   perm_result="UNKNOWN" perm_detail="" perm_home=""
   if ! command -v sqlite3 >/dev/null 2>&1; then perm_detail="sqlite3 not found"; return; fi
   db="${ORCA_PROFILE_DB:-}"
@@ -299,35 +308,43 @@ permission_check() {
   fi
   for i in "${!names[@]}"; do
     lookup "${names[$i]}"
-    [ "$found_count" -eq 1 ] || continue
+    [ "$found_count" -gt 0 ] || continue
     checked=$((checked + 1))
-    result="$(printf '%s' "$payload" | jq -r --arg id "$found_id" --arg name "$(lower "${names[$i]}")" '
-      [ .[] | select(type == "object" and (.id // "") == $id) ] as $by_id
-      | (if ($by_id | length) > 0 then $by_id
-         else [ .[] | select(type == "object" and ((.name // "") | ascii_downcase) == $name) ] end) as $m
-      | if ($m | length) != 1 then "norecord"
-        else $m[0]
-          | (if has("permissionMode") then (.permissionMode | tostring) else "-" end) + "\t"
-            + (if ([ (.homePermissionFollowed // {}) | .[]? | tostring | test("full"; "i") ] | any)
-               then "home-full" else "-" end)
-        end
-    ' 2>/dev/null)" || result="norecord"
-    if [ "$result" = "norecord" ]; then
+    # One line per matching record: permissionMode (or "-") and whether a Home
+    # Chat followed Full access. A duplicate name is matched by name, so every
+    # record with that name is checked; it can make the result FAIL or UNKNOWN,
+    # never PASS.
+    results="$(printf '%s' "$payload" | jq -r --arg id "$found_id" --arg name "$(lower "${names[$i]}")" --arg dup "$([ "$found_count" -gt 1 ] && echo 1)" '
+      [ .[] | select(type == "object" and ((.name // "") | ascii_downcase) == $name) ] as $by_name
+      | [ .[] | select(type == "object" and (.id // "") == $id) ] as $by_id
+      | (if $dup == "1" or ($by_id | length) == 0 then $by_name else $by_id end)
+      | .[]
+      | (if has("permissionMode") then (.permissionMode | tostring) else "-" end) + "\t"
+        + (if ([ (.homePermissionFollowed // {}) | .[]? | tostring | test("full"; "i") ] | any)
+           then "home-full" else "-" end)
+    ' 2>/dev/null)" || results=""
+    if [ -z "$results" ]; then
       unknown="$unknown ${names[$i]}"
       continue
     fi
-    mode="${result%%$'\t'*}" home="${result#*$'\t'}"
-    case "$mode" in
-      auto|ask)
-        if [ "$home" = "home-full" ]; then perm_home="$perm_home ${names[$i]}"; else ok=$((ok + 1)); fi
-        ;;
-      -) bad="$bad ${names[$i]}=no-permissionMode" ;;
-      *) bad="$bad ${names[$i]}=$mode" ;;
-    esac
+    if [ "$found_count" -gt 1 ] || [ "$(printf '%s\n' "$results" | wc -l)" -gt 1 ]; then
+      unknown="$unknown ${names[$i]}(duplicate)"
+    fi
+    bot_ok=1
+    while IFS=$'\t' read -r mode home; do
+      case "$mode" in
+        auto|ask) [ "$home" != "home-full" ] || { perm_home="$perm_home ${names[$i]}"; bot_ok=0; } ;;
+        -) bad="$bad ${names[$i]}=no-permissionMode"; bot_ok=0 ;;
+        *) bad="$bad ${names[$i]}=$mode"; bot_ok=0 ;;
+      esac
+    done <<EOF
+$results
+EOF
+    [ "$bot_ok" -eq 0 ] || ok=$((ok + 1))
   done
   if [ -n "$bad" ]; then perm_result="FAIL"; perm_detail="not Approve for me or Ask for approval:$bad"
   elif [ "$checked" -eq 0 ]; then perm_detail="no team bot exists yet"
-  elif [ -n "$unknown" ]; then perm_detail="no record for:$unknown"
+  elif [ -n "$unknown" ]; then perm_detail="no single record for:$unknown"
   elif [ -n "$perm_home" ]; then perm_detail="a Home Chat may still be in Full access:$perm_home"
   else perm_result="PASS"; perm_detail="$ok bot(s) are auto or ask"
   fi
@@ -356,7 +373,7 @@ print_status() {
   permission_check
   echo "Permission check (read-only, undocumented schema, extra evidence only): $perm_result${perm_detail:+ ($perm_detail)}"
   if [ -n "$perm_home" ]; then
-    echo "Their first Home Chat started in Full access and keeps it until replaced. Give them no work there; start a new Home Chat for each (UI), then check its shield icon."
+    echo "First Home Chat may still be in Full access:$perm_home. It keeps the permission it started with until replaced. Give these bots no work there; start a new Home Chat for each (UI), then check its shield icon. Orca may keep old entries, so this can stay UNKNOWN after that; the shield icon decides."
   fi
   if [ "$perm_result" = "FAIL" ]; then
     echo "Do not give any team bot work. Set the bots above to Approve for me or Ask for approval in their gear."
@@ -382,20 +399,28 @@ print_commands() {
     [ "${efforts[$i]}" = "-" ] || cmd="$cmd --effort $(squote "${efforts[$i]}")"
     echo "$cmd --json"
   done
-  echo "# Settings: only after the owner confirms every listed bot is not in Full access."
+  echo "# Look around off: as soon as each bot is in orca bot list, no confirmation needed (it only lowers risk)."
   for i in "${!names[@]}"; do
     status="$(bot_status "$i")"
     if [ "$status" != "Created" ]; then
       [ "$status" = "Missing" ] || echo "# skipped ${names[$i]}: $status (change it only if the owner names it)"
       continue
     fi
-    if [ "${models[$i]}" != "-" ] || [ "${efforts[$i]}" != "-" ]; then
-      cmd="orca bot set --bot $(squote "${names[$i]}")"
-      [ "${models[$i]}" = "-" ] || cmd="$cmd --model $(squote "${models[$i]}")"
-      [ "${efforts[$i]}" = "-" ] || cmd="$cmd --effort $(squote "${efforts[$i]}")"
-      echo "$cmd --json"
-    fi
-    echo "orca bot look-around set --bot $(squote "${names[$i]}") --${looks[$i]} --json"
+    echo "orca bot look-around set --bot $(squote "${names[$i]}") --off --json"
+  done
+  echo "# Model and effort: only after the owner confirms every listed bot is not in Full access."
+  for i in "${!names[@]}"; do
+    [ "$(bot_status "$i")" = "Created" ] || continue
+    [ "${models[$i]}" != "-" ] || [ "${efforts[$i]}" != "-" ] || continue
+    cmd="orca bot set --bot $(squote "${names[$i]}")"
+    [ "${models[$i]}" = "-" ] || cmd="$cmd --model $(squote "${models[$i]}")"
+    [ "${efforts[$i]}" = "-" ] || cmd="$cmd --effort $(squote "${efforts[$i]}")"
+    echo "$cmd --json"
+  done
+  echo "# Look around on: only after the owner's confirmation AND after the owner started a new Home Chat for that bot."
+  for i in "${!names[@]}"; do
+    [ "$(bot_status "$i")" = "Created" ] && [ "${looks[$i]}" = "on" ] || continue
+    echo "orca bot look-around set --bot $(squote "${names[$i]}") --on --json"
   done
 }
 
@@ -409,9 +434,16 @@ confirm() {
 }
 
 # Back up $1 (if it exists) and replace it with stdin through a temporary file
-# in the same folder, so Orca never reads a half-written file.
+# in the same folder, so Orca never reads a half-written file. Refuses symlinks,
+# checked again right before writing. Call it with < <(...), not in a pipeline,
+# so $tmp stays in this shell for the EXIT trap.
 replace_file() {
-  local dest="$1" tmp backup n stamp
+  local dest="$1" backup n stamp
+  if [ -L "$dest" ] || [ -L "$(dirname "$dest")" ]; then
+    echo "   Skipped: $dest or its folder is a symlink." >&2
+    cat > /dev/null
+    return 1
+  fi
   tmp="$(mktemp "$(dirname "$dest")/.$(basename "$dest").XXXXXX")"
   if [ -f "$dest" ]; then
     stamp="$(date +%Y%m%d-%H%M%S)"
@@ -429,6 +461,7 @@ replace_file() {
   fi
   cat > "$tmp"
   mv -f "$tmp" "$dest"
+  tmp=""
 }
 
 install_skill() {
@@ -443,7 +476,7 @@ install_skill() {
   fi
   confirm "Write $SKILL_DEST with the content above?" || return 0
   mkdir -p "$(dirname "$SKILL_DEST")"
-  render_skill | replace_file "$SKILL_DEST"
+  replace_file "$SKILL_DEST" < <(render_skill) || return 0
   echo "   Installed."
 }
 
@@ -458,13 +491,20 @@ copy_memory() {
   sed "s/<YYYY-MM-DD>/$today/" "$MEMORY_SRC/MEMORY.md" | diff -u "$NEXUS_DIR/MEMORY.md" - || true
   echo "   Also copies into $NEXUS_DIR/memory/: $(cd "$MEMORY_SRC/memory" && echo *.md)"
   confirm "Replace Nexus's MEMORY.md and copy its memory/ files?" || return 0
+  # Check again right before writing: nothing on the way may be a symlink.
+  if [ -L "$NEXUS_DIR" ] || [ -L "$NEXUS_DIR/memory" ] || [ -L "$NEXUS_DIR/MEMORY.md" ]; then
+    echo "   Skipped: a symlink appeared in $NEXUS_DIR; nothing was written." >&2
+    return 0
+  fi
   mkdir -p "$NEXUS_DIR/memory"
-  if sed "s/<YYYY-MM-DD>/$today/" "$MEMORY_SRC/MEMORY.md" > "$NEXUS_DIR/MEMORY.md.tmp" &&
+  tmp="$(mktemp "$NEXUS_DIR/.MEMORY.md.XXXXXX")"
+  cp -p "$NEXUS_DIR/MEMORY.md" "$tmp"
+  if sed "s/<YYYY-MM-DD>/$today/" "$MEMORY_SRC/MEMORY.md" > "$tmp" &&
     cp "$MEMORY_SRC"/memory/*.md "$NEXUS_DIR/memory/" &&
-    mv "$NEXUS_DIR/MEMORY.md.tmp" "$NEXUS_DIR/MEMORY.md"; then
+    mv -f "$tmp" "$NEXUS_DIR/MEMORY.md"; then
+    tmp=""
     echo "   Copied the Nexus initial memory."
   else
-    rm -f "$NEXUS_DIR/MEMORY.md.tmp"
     echo "   Copy failed; MEMORY.md was not changed. Compare $NEXUS_DIR with bots/nexus/initial-memory before retrying." >&2
   fi
 }
@@ -489,7 +529,7 @@ fill_directory() {
   case "$state" in "ready to fill"*) ;; *) return 0 ;; esac
   filled_directory | diff -u "$DIRECTORY" - || true
   confirm "Fill the placeholders in $DIRECTORY as shown?" || return 0
-  filled_directory | replace_file "$DIRECTORY"
+  replace_file "$DIRECTORY" < <(filled_directory) || return 0
   echo "   Filled."
 }
 

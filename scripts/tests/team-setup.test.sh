@@ -41,10 +41,11 @@ Watchdog watchdog"
 new_case() {
   current="$1"
   CASE="$WORK/$1"
-  mkdir -p "$CASE/repo" "$CASE/bin" "$CASE/home/.orca/bots"
-  cp -R "$SRC_ROOT/bots" "$SRC_ROOT/scripts" "$CASE/repo/"
-  rm -f "$CASE/repo/bots/team-manifest.local.tsv"
-  REPO="$CASE/repo"
+  # The repo copy's path has spaces, like a clone under "My Projects".
+  REPO="$CASE/${2:-my repo}"
+  mkdir -p "$REPO" "$CASE/bin" "$CASE/home/.orca/bots"
+  cp -R "$SRC_ROOT/bots" "$SRC_ROOT/scripts" "$REPO/"
+  rm -f "$REPO/bots/team-manifest.local.tsv"
   export HOME="$CASE/home"
   BOTS="$HOME/.orca/bots"
   export FAKE_BOTS="$CASE/bots.tsv" ORCA_LOG="$CASE/orca.log"
@@ -110,7 +111,7 @@ bots_record() {
     INSERT INTO profile_state_documents VALUES ('bots', '$json');"
 }
 
-id_of() { awk -F'\t' -v n="$1" '$1 == n { print $2 }' "$FAKE_BOTS"; }
+id_of() { awk -F'\t' -v n="$1" '$1 == n { print $2; exit }' "$FAKE_BOTS"; }
 
 # ------------------------------------------------------------------ cases
 
@@ -134,7 +135,7 @@ check '[ "$(count_of "$out" "^orca bot look-around set")" -eq 1 ]' "settings onl
 check '[ "$(tree_sum)" = "$before" ]' "--commands wrote nothing"
 run_answering y
 check 'contains "$out" "Installed."' "first run installs the skill"
-check 'grep -q "$REPO/scripts/team-setup.sh --commands" "$BOTS/nexus/skills/install-team/SKILL.md"' "skill has the repo path filled in"
+check 'grep -qF "\"$REPO/scripts/team-setup.sh\" --commands" "$BOTS/nexus/skills/install-team/SKILL.md"' "skill has the repo path filled in, quoted"
 check '! grep -q "{{REPO_ROOT}}" "$BOTS/nexus/skills/install-team/SKILL.md"' "no template marker left in the skill"
 check 'cmp -s "$REPO/bots/nexus/SOUL.md" "$BOTS/nexus/SOUL.md"' "Nexus SOUL deployed"
 check '[ ! -e "$BOTS/nexus/memory/team-directory.md" ]' "memory not copied without a reference bot"
@@ -300,6 +301,7 @@ bots_record "$(printf '%s' "$all_auto" | jq -c --arg c chat-1 'map(if .name == "
 run --check
 check 'contains "$out" ": UNKNOWN (a Home Chat may still be in Full access: Atlas)"' "auto bot whose first Home Chat followed Full access: UNKNOWN, never PASS"
 check 'contains "$out" "start a new Home Chat for each"' "tells the owner to replace the Home Chat"
+check 'contains "$out" "First Home Chat may still be in Full access: Atlas."' "the warning names the bot"
 check '[ "$rc" -eq 0 ]' "UNKNOWN does not fail --check by itself (got $rc)"
 bots_record "$(printf '%s' "$all_auto" | jq -c --arg c chat-2 'map(if .name == "Atlas" then .homePermissionFollowed = {($c): "auto"} else . end)')"
 run --check
@@ -307,7 +309,7 @@ check 'contains "$out" ": PASS"' "a Home Chat that followed auto is fine"
 
 bots_record "$(printf '%s' "$all_auto" | jq -c 'map(select(.name != "Scout"))')"
 run --check
-check 'contains "$out" ": UNKNOWN (no record for: Scout)"' "a bot without a record is UNKNOWN"
+check 'contains "$out" ": UNKNOWN (no single record for: Scout)"' "a bot without a record is UNKNOWN"
 
 profile_db "CREATE TABLE bots (id TEXT, name TEXT, permissionMode TEXT); INSERT INTO bots VALUES ('x', 'Nova', 'auto');"
 run --check
@@ -317,12 +319,102 @@ profile_db "CREATE TABLE profile_state_documents (domain TEXT PRIMARY KEY, paylo
 run --check
 check 'contains "$out" ": UNKNOWN (no single bots record found"' "missing bots row: UNKNOWN"
 
+bots_record "$(printf '%s' "$all_auto" | jq -c --arg c chat-1 'map(if .name == "Atlas" then .homePermissionFollowed = {($c): "full-access"} elif .name == "Critic" then del(.permissionMode) else . end)')"
+run --check
+check '[ "$rc" -eq 3 ] && contains "$out" ": FAIL (not Approve for me or Ask for approval: Critic=no-permissionMode)"' "bad plus a Full access Home Chat: FAIL"
+check 'contains "$out" "First Home Chat may still be in Full access: Atlas."' "FAIL still names the Home Chat bots"
+
+bots_record "$(printf '%s' "$all_auto" | jq -c --arg c chat-1 'map(select(.name != "Scout") | if .name == "Atlas" then .homePermissionFollowed = {($c): "full-access"} else . end)')"
+run --check
+check 'contains "$out" ": UNKNOWN (no single record for: Scout)" && contains "$out" "First Home Chat may still be in Full access: Atlas."' "unknown plus a Full access Home Chat: UNKNOWN"
+
+# Several profiles and no local-default: the script does not guess.
+mv "$HOME/Library/Application Support/orca/profiles/local-default" "$HOME/Library/Application Support/orca/profiles/work"
+mkdir -p "$HOME/Library/Application Support/orca/profiles/home"
+cp "$HOME/Library/Application Support/orca/profiles/work/profile-state.db" "$HOME/Library/Application Support/orca/profiles/home/"
+run --check
+check 'contains "$out" ": UNKNOWN (profile database not found; set ORCA_PROFILE_DB)"' "several profiles without local-default: UNKNOWN"
+rm -rf "$HOME/Library/Application Support/orca/profiles/home" "$HOME/Library/Application Support/orca/profiles/work"
+
 export ORCA_PROFILE_DB="$CASE/elsewhere.db"
 bots_record "$all_auto"
 mv "$HOME/Library/Application Support/orca/profiles/local-default/profile-state.db" "$ORCA_PROFILE_DB"
 run --check
 check 'contains "$out" ": PASS"' "ORCA_PROFILE_DB points at another database"
 check 'only_read_commands' "only orca bot list and orca --version were called"
+
+unset ORCA_PROFILE_DB
+
+# A duplicate bot (two "Nova" in orca bot list) must never give PASS.
+new_case duplicate-permission
+make_team
+run_answering y
+printf 'Nova\t00000000-0000-4000-8000-000000000099\tclaude\n' >> "$FAKE_BOTS"
+dup="[$(while read -r name folder; do printf '{"id":"%s","name":"%s","permissionMode":"auto"},' "$(id_of "$name")" "$name"; done <<EOF
+$TEAM
+EOF
+)"
+dup_auto="${dup}{\"id\":\"00000000-0000-4000-8000-000000000099\",\"name\":\"Nova\",\"permissionMode\":\"auto\"}]"
+bots_record "$dup_auto"
+run --check
+check 'contains "$out" "Nova       Duplicate"' "duplicate bot reported"
+check 'contains "$out" ": UNKNOWN (no single record for: Nova(duplicate))"' "duplicate, all auto: UNKNOWN, not PASS"
+check '! contains "$out" ": PASS"' "duplicate never gives PASS"
+bots_record "$(printf '%s' "$dup_auto" | jq -c 'map(if .id == "00000000-0000-4000-8000-000000000099" then del(.permissionMode) else . end)')"
+run --check
+check '[ "$rc" -eq 3 ] && contains "$out" ": FAIL (not Approve for me or Ask for approval: Nova=no-permissionMode)"' "duplicate with a Full access record: FAIL, exit 3"
+
+# FAIL wins over an incomplete setup.
+new_case fail-and-incomplete
+make_bot Nexus nexus
+bots_record "[{\"id\":\"$(id_of Nexus)\",\"name\":\"Nexus\"}]"
+run --check
+check '[ "$rc" -eq 3 ]' "FAIL plus missing bots: exit 3 (got $rc)"
+
+# Manifest validation, team-setup.sh and deploy.sh.
+manifest_case() {
+  new_case "manifest-$1"
+  make_bot Nexus nexus
+  cp "$REPO/bots/team-manifest.tsv" "$REPO/bots/team-manifest.local.tsv"
+  printf '%b' "$2" >> "$REPO/bots/team-manifest.local.tsv"
+  run --check
+}
+manifest_case empty-agent 'Extra\tnova2\t\t-\t-\toff\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "agent for Extra is empty."' "empty agent rejected"
+manifest_case empty-name '\tnova\tclaude\t-\t-\toff\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "name is empty."' "empty name rejected"
+manifest_case duplicate-folder 'Nova Two\tnova\tclaude\t-\t-\toff\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "folder nova is listed twice."' "duplicate folder rejected"
+manifest_case duplicate-name 'NOVA\tnova2\tclaude\t-\t-\toff\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "NOVA is listed twice."' "duplicate name (any case) rejected"
+manifest_case bad-look 'Extra\tnova2\tclaude\t-\t-\tsometimes\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "look_around for Extra must be on or off."' "bad look_around rejected"
+manifest_case bad-folder 'Extra\tNova_2\tclaude\t-\t-\toff\n'
+check '[ "$rc" -eq 2 ] && contains "$out" "must use only a-z, 0-9 and -."' "bad folder rejected"
+out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run --all 2>&1)"; rc=$?
+check '[ "$rc" -eq 2 ] && contains "$out" "folder \"Nova_2\" must use only a-z, 0-9 and -."' "deploy.sh rejects a bad folder (got $rc)"
+manifest_case short-row 'Extra\tnova2\tclaude\n'
+out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run --all 2>&1)"; rc=$?
+check '[ "$rc" -eq 2 ] && contains "$out" "expected 6 tab-separated fields, found 3."' "deploy.sh rejects a short row (got $rc)"
+
+# Empty model/effort fields mean the agent default, like "-".
+new_case empty-model
+make_team
+sed -e 's/^Nova	nova	claude	-	-	off$/Nova	nova	claude			on/' "$REPO/bots/team-manifest.tsv" > "$REPO/bots/team-manifest.local.tsv"
+run --commands
+check '[ "$rc" -eq 0 ] && ! contains "$out" "orca bot set"' "empty model/effort: no bot set"
+check 'contains "$out" "orca bot look-around set --bot '"'"'Nova'"'"' --off --json"' "Look around goes off first even when the manifest says on"
+on_section="${out#*# Look around on:}"
+check 'contains "$on_section" "orca bot look-around set --bot '"'"'Nova'"'"' --on --json"' "Look around on comes last, after the Home Chat step"
+check '! contains "${out%%# Model and effort:*}" "--on"' "no --on before the confirmation section"
+
+# A repo path the skill could not quote safely is refused.
+new_case unsafe-path "it's here"
+make_bot Nexus nexus
+before="$(tree_sum)"
+run_answering y
+check '[ "$rc" -eq 2 ] && contains "$out" "contains a quote, backtick"' "a quote in the repo path is refused (got $rc)"
+check '[ "$(tree_sum)" = "$before" ]' "nothing written for an unsafe repo path"
 
 echo
 echo "Passed: $passed  Failed: $failed"

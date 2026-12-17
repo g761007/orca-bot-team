@@ -27,7 +27,14 @@ if [ ! -f "$MANIFEST" ]; then
   echo "Error: $MANIFEST not found. Run this script from a complete copy of the repo." >&2
   exit 1
 fi
-ALL_BOTS="$(awk -F'\t' '!/^#/ && NF { printf "%s%s", sep, $2; sep = " " }' "$MANIFEST")"
+# Every row needs 6 tab-separated fields and a folder of a-z, 0-9 and -
+# (the same rules as scripts/team-setup.sh); otherwise stop with exit 2.
+ALL_BOTS="$(awk -F'\t' -v file="$MANIFEST" '
+  /^#/ || !NF { next }
+  NF != 6 { printf "Error: %s line %d: expected 6 tab-separated fields, found %d.\n", file, NR, NF > "/dev/stderr"; exit 2 }
+  $2 !~ /^[a-z0-9-]+$/ { printf "Error: %s line %d: folder \"%s\" must use only a-z, 0-9 and -.\n", file, NR, $2 > "/dev/stderr"; exit 2 }
+  { printf "%s%s", sep, $2; sep = " " }
+' "$MANIFEST")" || exit 2
 
 usage() {
   cat <<EOF
