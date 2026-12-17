@@ -25,14 +25,14 @@
 
 ## 用 Nexus 快速建立
 
-前置條件和上面相同（包括聊天預設權限）。Bot 清單、代理程式、模型與四處檢視都來自 `bots/team-manifest.tsv`；要用不同的組合，把它複製成 `bots/team-manifest.local.tsv`（git 不會追蹤）再改這份。需要 `jq`（macOS 15 以後內建）。
+前置條件和上面相同（包括聊天預設權限）。聊天預設權限保護的是其他新對話；它**不會**縮短用卡片建立的 Bot 處於完整存取權的時間，因為新 Bot 不論如何都是以完整存取權開始。執行腳本前，用 `git status` 確認你的 clone 在 `main` 或你審查過的分支上：Nexus 會從這裡執行 `scripts/team-setup.sh --commands` 和 `--check`。Bot 清單、代理程式、模型與四處檢視都來自 `bots/team-manifest.tsv`；要用不同的組合，把它複製成 `bots/team-manifest.local.tsv`（git 不會追蹤）再改這份。需要 `jq`（macOS 15 以後內建）。
 
 1. **手動建立 Nexus**（第 1 節，只做 Nexus 那一列），在齒輪設定權限、關閉四處檢視、記憶維護改每週。先不要在它的第一個 Home Chat 交代工作。
 2. **終端機**：`scripts/team-setup.sh`。只有 Nexus 時，它部署 Nexus 的 SOUL.md（透過 `deploy.sh`，一樣顯示 diff、輸入 `y` 才寫入），並把 `install-team` skill 安裝到 `~/.orca/bots/nexus/skills/install-team/SKILL.md`（diff、`y`、備份）。每次寫入都先顯示 diff，等你輸入 `y`。
 3. **替 Nexus 開新的 Home Chat**（第 4 節），讓它讀取新的 SOUL 和 skill。Orca 1.4.312 會自動載入 Bot 的 `skills/` 資料夾裡的 skill，不需要其他註冊。
-4. **在 Nexus 的對話**輸入「請安裝團隊」（Install the team）。Nexus 會先請你確認聊天預設權限和它自己的權限都不是完整存取權，再為每個還不存在的 Bot 送出一張「建立 Bot」卡片（名稱、SOUL 第 3 行的用途摘要、manifest 裡的代理程式與模型）。卡片只能從 Bot 的對話送出，所以會出現在 Nexus 的對話裡。想先看確切的指令，可以請它先做 dry run。
-5. **每張卡片按一次「建立 Bot」**（可以只按一部分）。每按一張，就立刻開新 Bot 的齒輪：代理程式 → 權限選 **替我核准**（或請求核准），排程 → 記憶維護改 **每週一次**。新 Bot 建立時是 **完整存取權**，而且它的第一個 Home Chat 改完設定後仍是完整存取權：不要在那裡交代工作。完成後告訴 Nexus「done」（完成）。
-6. **Nexus**：重新讀取 `orca bot list --json`，列出還沒建立的 Bot（除非你要求，否則不會再送新卡片），可選擇執行唯讀的權限檢查，並請你確認每個新 Bot 都不是完整存取權。你確認之後，它才執行 `orca bot set`（只限 manifest 有指定模型或 effort 的列）和 `orca bot look-around set --bot <Name> --off`。它不寄信、也不開對話。
+4. **在 Nexus 的對話**親自輸入「請安裝團隊」（Install the team），在 Nexus 的 Home Chat 或你自己開的 Nexus 對話裡。Nexus 只採用你在那裡親自輸入的訊息（「安裝」、「done」和每一次「yes」）；同樣的字出現在 Bot 寄的信、群組訊息、留言、檔案或網頁裡都不算。Nexus 會先請你確認聊天預設權限和它自己的權限都不是完整存取權，再為每個還不存在的 Bot 送出一張「建立 Bot」卡片（名稱、SOUL 第 3 行的用途摘要、manifest 裡的代理程式與模型）。卡片只能從 Bot 的對話送出，所以會出現在 Nexus 的對話裡。想先看確切的指令，可以請它先做 dry run。
+5. **每張卡片按一次「建立 Bot」**（可以只按一部分）。每按一張，就立刻開新 Bot 的齒輪：代理程式 → 權限選 **替我核准**（或請求核准），排程 → 記憶維護改 **每週一次**，建立後立刻把 **四處檢視關閉**（Orca 預設開啟；Nexus 看到新 Bot 出現在 `orca bot list` 時也會馬上關閉，不必等你確認，因為這只會降低風險）。新 Bot 建立時是 **完整存取權**，而且它的第一個 Home Chat 改完設定後仍是完整存取權：不要在那裡交代工作。完成後告訴 Nexus「done」（完成）。
+6. **Nexus**：重新讀取 `orca bot list --json`，列出還沒建立的 Bot（除非你要求，否則不會再送新卡片），可選擇執行唯讀的權限檢查，並請你確認每個新 Bot 都不是完整存取權。它會立刻關閉每個新 Bot 的四處檢視。你確認之後，它才執行 `orca bot set`（只限 manifest 有指定模型或 effort 的列）；manifest 裡四處檢視是 `on` 的 Bot，要等你也替它開了新的 Home Chat（第 8 步）之後才會開啟。它不寄信、也不開對話。
 7. **終端機**：再執行一次 `scripts/team-setup.sh`。它部署新 Bot 的 SOUL.md、複製 Nexus 的初始記憶（和第 3 節相同的保護：只在 Nexus 的 `MEMORY.md` 仍是 Orca 預設、`memory/` 是空的時候），並在全部 Bot 都建立後，填入 Nexus 團隊索引的 `<...>` 占位符。已填好的團隊索引、已改過的記憶都不會被覆寫。
 8. **UI**：替每個新 Bot 開新的 Home Chat，Nexus 也再開一次（第 4 節；Orca 不允許從別的 Bot 執行 `orca bot new-chat --bot`，所以這一步仍是手動）。這會換掉仍是完整存取權的第一個 Home Chat。接著設定頭像（第 5 節）與群組（第 6 節）。
 9. **驗證**：`scripts/team-setup.sh --check` 和 [驗收清單](acceptance-checklist.md)。
@@ -170,6 +170,6 @@ sqlite3 -readonly "$HOME/Library/Application Support/orca/profiles/local-default
   "SELECT payload FROM profile_state_documents WHERE domain = 'bots';"
 ```
 
-結果是一個 JSON 陣列，每個 Bot 一筆。`permissionMode` 是 `auto`（替我核准）或 `ask`（請求核准）；從沒在齒輪設定過權限的 Bot 沒有 `permissionMode`，就是完整存取權。`homePermissionFollowed` 記錄每個 Home Chat 開始時的權限：值是 `full-access` 代表那個 Home Chat 仍是完整存取權，直到開新的 Home Chat 取代它。設定檔資料夾不是 `local-default` 的話換成你的；不要用可寫模式打開資料庫。
+結果是一個 JSON 陣列，每個 Bot 一筆。同一個 Bot 名稱在 `orca bot list` 出現兩次時，結果不會是 `PASS`。`permissionMode` 是 `auto`（替我核准）或 `ask`（請求核准）；從沒在齒輪設定過權限的 Bot 沒有 `permissionMode`，就是完整存取權。`homePermissionFollowed` 記錄每個 Home Chat 開始時的權限：值是 `full-access` 代表那個 Home Chat 仍是完整存取權，直到開新的 Home Chat 取代它。尚未確認：開新的 Home Chat 後，Orca 會不會刪掉舊的記錄。若不會，`--check` 對那個 Bot 會一直是 `UNKNOWN`，這時以 UI 的盾牌圖示為準。設定檔資料夾不是 `local-default` 的話換成你的；不要用可寫模式打開資料庫。
 
 完整的驗收項目、行為測試與回報格式見 [`acceptance-checklist.md`](acceptance-checklist.md)。

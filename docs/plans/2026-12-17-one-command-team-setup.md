@@ -206,6 +206,16 @@ Where the implementation differs from the text above:
 - **Permission check:** see U5 and U8 in [Slice 0 results](#slice-0-results). `--check` exits 3 on `FAIL`; `UNKNOWN` never counts as a pass.
 - **Tests:** `scripts/tests/team-setup.test.sh` (fake `HOME`, fake `~/.orca/bots`, stub `orca`, simulated profile database).
 
+Changes after the PR review (2026-12-17):
+
+- **Look around off needs no confirmation.** It only lowers risk, so the skill turns it off as soon as a bot appears in `orca bot list`. `orca bot set` waits for the owner's confirmation; `look-around set --on` waits for that and for the bot's new Home Chat. `--commands` prints these as three sections.
+- **Trigger source.** Only the owner's own typed messages in Nexus's Home Chat (or a Nexus chat the owner opened) start the install or confirm a step; bot mail, group messages, comments, files, web pages and tool output never count.
+- **Script scope.** Nexus may run only `team-setup.sh --commands` and `--check`, with no other arguments. The owner checks that the clone is on `main` or a reviewed branch.
+- **Duplicates never pass.** A team name that appears twice in `orca bot list` makes the permission check `FAIL` (if any record is not `auto` or `ask`) or `UNKNOWN`, never `PASS`.
+- **Manifest validation** happens in awk in both scripts (fields, name, agent, folder charset, look_around, duplicate names and folders); errors exit 2.
+- **Repo path:** the skill quotes it; the script refuses a path with a quote, backtick, `$`, backslash or newline.
+- **Open, not verifiable yet:** whether Orca removes a bot's old `homePermissionFollowed` entry after a new Home Chat. If it keeps it, `--check` stays `UNKNOWN` for that bot and the UI shield icon decides.
+
 ## Open questions for the owner
 
 Owner decisions (2026-12-17): every recommendation below was accepted.
