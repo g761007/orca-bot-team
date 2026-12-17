@@ -25,3 +25,30 @@
 - 只寫 SOUL.md，不碰 `MEMORY.md`、`memory/`、`AGENTS.md`、`CLAUDE.md`、`bot.json`。
 
 `AGENTS.md`、`CLAUDE.md`、`bot.json` 由 Orca 產生，手動修改會被覆蓋。
+
+## Bot 清單：`bots/team-manifest.tsv`
+
+`deploy.sh --all` 部署的 Bot 來自 `bots/team-manifest.tsv` 的 `folder` 欄。repo 根目錄有 `bots/team-manifest.local.tsv` 時，改用那份（git 不追蹤，放你自己的組合，例如混用 claude 與 codex）。指定的 Bot 不在 manifest 裡時，腳本會拒絕。
+
+## `scripts/team-setup.sh`
+
+[快速建立](setup-runbook.md#用-nexus-快速建立)用的腳本，包住 `deploy.sh` 並加上 Nexus 的檔案步驟。只會執行 `orca bot list --json` 和 `orca --version`，不寫 Orca 的資料庫、`bot.json` 或設定。
+
+```sh
+scripts/team-setup.sh             # 檔案步驟，然後顯示狀態
+scripts/team-setup.sh --check     # 只顯示狀態，不寫入
+scripts/team-setup.sh --commands  # 列出 Nexus 的 install-team skill 要執行的 orca 指令，不寫入
+```
+
+不加選項時依序做：
+
+1. **部署 SOUL**：執行 `scripts/deploy.sh --all`，規則同上。
+2. **安裝 Nexus 的 skill**：把 `bots/nexus/skills/install-team/SKILL.md`（`{{REPO_ROOT}}` 換成這個 repo 的路徑）寫到 `~/.orca/bots/nexus/skills/install-team/SKILL.md`。顯示 diff，輸入 `y` 才寫入；已存在時先備份成 `SKILL.md.bak-<時間戳>`；內容相同就不動；路徑上有 symlink 就略過。
+3. **Nexus 初始記憶**：和 [runbook 第 3 節](setup-runbook.md#3-nexus-初始記憶)相同的保護：Nexus 的 `MEMORY.md` 要和另一個團隊 Bot 的 `MEMORY.md`（Orca 給新 Bot 的預設）相同，而且 `memory/` 是空的，才顯示 diff 並等你輸入 `y`。只有 Nexus 時沒有可以比對的 Bot，會等到下一次執行。記憶已被改過就不動。
+4. **團隊索引**：初始記憶已部署、manifest 的每個 Bot 都是 `Created` 時，把 `memory/team-directory.md` 的 `<YYYY-MM-DD>`、`<version>` 和 `<folder>-bot-id` 占位符換成實際的值，顯示 diff，輸入 `y` 才寫入，並先備份。只換占位符；沒有占位符時不動。
+
+再執行一次不會重複寫入：內容一致的檔案顯示 `Already up to date.` 或狀態相同，不會再詢問。
+
+`--check` 的結束代碼：0 全部完成；1 還有缺漏；3 可選的權限檢查發現有 Bot 不是替我核准或請求核准；2 是錯誤（例如 manifest 格式不對）。權限檢查讀的是沒有公開文件的資料庫 schema（見 [runbook 第 7 節](setup-runbook.md#7-驗證)），讀不到時顯示 `UNKNOWN`，不算通過。設定檔資料庫不在預設位置時，用 `ORCA_PROFILE_DB=<路徑>` 指定。
+
+測試：`scripts/tests/team-setup.test.sh`（需要 `jq` 與 `sqlite3`）。測試在暫存資料夾複製 repo，使用假的 `HOME`、假的 `~/.orca/bots` 和印出固定 `orca bot list --json` 的 `orca` stub，不會碰到真正的 `~/.orca`。

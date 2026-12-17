@@ -1,0 +1,19 @@
+# Team manifest: one row per bot, tab-separated. Read by scripts/deploy.sh,
+# scripts/team-setup.sh and Nexus's install-team skill.
+# name: the bot's display name in Orca. folder: bots/<folder>/ in this repo and
+# ~/.orca/bots/<folder>/ in Orca. agent: the --agent for its Create bot card.
+# model, effort: "-" (or empty) keeps the agent's default. look_around: off or on.
+# For a different mix, copy this file to bots/team-manifest.local.tsv (ignored by
+# git) and edit the copy; every reader uses the local copy when it exists.
+# Order: Nexus first (the installer runs in its chat), then the specialists.
+#name	folder	agent	model	effort	look_around
+Nexus	nexus	claude	-	-	off
+Nova	nova	claude	-	-	off
+Atlas	atlas	claude	-	-	off
+Muse	muse	claude	-	-	off
+Scout	scout	claude	-	-	off
+Builder	builder	claude	-	-	off
+Critic	critic	claude	-	-	off
+Sentinel	sentinel	claude	-	-	off
+Librarian	librarian	claude	-	-	off
+Watchdog	watchdog	claude	-	-	off

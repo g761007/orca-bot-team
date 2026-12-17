@@ -17,7 +17,7 @@ Verified <YYYY-MM-DD> with `orca bot list --json` on Orca <version>. Re-check wi
 | Watchdog | <watchdog-bot-id> | CI/CD, logs, reliability, incidents | Active | `bot:Watchdog` |
 | Librarian | <librarian-bot-id> | Documentation, knowledge organization | Active | `bot:Librarian` |
 
-- All bots run on Claude Code, with no connectors and no bound project. Do not tell the owner a bot will ask for approval unless the owner has confirmed its permission mode. Give them the project path in every brief.
+- Each bot runs on the agent shown as `agent` in `orca bot list --json` (the repository's `bots/team-manifest.tsv`, or the owner's local copy, lists the intended one), with no connectors and no bound project. Do not tell the owner a bot will ask for approval unless the owner has confirmed its permission mode. Give them the project path in every brief.
 - Supported invocation: `orca orchestration send --to bot:<Name> --chat new --type question` (answer comes back as a reply) or `--type handoff` (approved execution only).
 - Group: Product & Engineering Team. The owner uses it in the Orca UI with @mentions; there is no command to post in it.
 - Specialists read their current SOUL only in a new chat, so always use `--chat new`.

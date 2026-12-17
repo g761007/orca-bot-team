@@ -8,8 +8,8 @@
 
 | # | 檢查什麼 | 怎麼檢查 | 預期結果 |
 |---|---|---|---|
-| 1.1 | 十個 Bot 都已建立，各只有一個 | `orca bot list --json` | `.result.bots` 裡 Nexus、Nova、Atlas、Muse、Scout、Builder、Critic、Sentinel、Watchdog、Librarian 各一個，沒有重複或遺漏 |
-| 1.2 | Agent 與用途摘要 | 同上，看每個 Bot 的 `agent` 與 `specialty` | `agent` 是你選的代理程式（本 repo 預設 `claude`）；`specialty` 是 `bots/<name>/SOUL.md` 第 3 行的開頭（太長會被截斷） |
+| 1.1 | 十個 Bot 都已建立，各只有一個 | `orca bot list --json`；`scripts/team-setup.sh --check` | `.result.bots` 裡 Nexus、Nova、Atlas、Muse、Scout、Builder、Critic、Sentinel、Watchdog、Librarian 各一個，沒有重複或遺漏（按過卡片之後也要確認）；`--check` 每個 Bot 都是 `Created` |
+| 1.2 | Agent 與用途摘要 | 同上，看每個 Bot 的 `agent` 與 `specialty` | `agent` 和 `bots/team-manifest.tsv`（或你的 `bots/team-manifest.local.tsv`）相同，repo 預設全部 `claude`；`specialty` 是 `bots/<name>/SOUL.md` 第 3 行的開頭（太長會被截斷） |
 | 1.3 | SOUL.md 和 repo 一致 | `scripts/deploy.sh --dry-run --all` | 十個都顯示 `Already up to date.` |
 | 1.4 | 記憶互相獨立 | `ls ~/.orca/bots/<name>/ ~/.orca/bots/<name>/memory/` | 每個 Bot 有自己的 `MEMORY.md`；九位專業 Bot 剛建立時 `memory/` 是空的 |
 | 1.5 | Nexus 初始記憶已部署 | `diff bots/nexus/initial-memory/MEMORY.md ~/.orca/bots/nexus/MEMORY.md`、`ls ~/.orca/bots/nexus/memory/` | 只差在 `<YYYY-MM-DD>` 換成了部署日期（Orca 之後可能在行尾加上 `· from: another agent` 這類來源標記）；`memory/` 有 `team-directory.md` 與 `coordination.md` |
@@ -20,6 +20,18 @@
 | 1.10 | Home Chat 權限 | 部署 SOUL 後開的新 Home Chat（[runbook 第 4 節](setup-runbook.md#4-開新的-home-chat)），輸入框左下角的盾牌圖示 | 和該 Bot 的設定相同 |
 | 1.11 | 存取與專案 | 齒輪 → 存取、Project | 誰可以提問：僅你自己；連接器：無；Bound project：None（或你核准的值） |
 | 1.12 | 群組成員 | Orca UI：群組 → 齒輪 → 管理成員 | `Product & Engineering Team` 有十位成員 |
+| 1.13 | 唯讀權限檢查 | `scripts/team-setup.sh --check` 的 `Permission check` 那一行 | 記錄 `PASS`、`FAIL` 或 `UNKNOWN`。`FAIL` 代表有 Bot 不是替我核准或請求核准；`UNKNOWN`（資料庫 schema 改變，或某個 Bot 的第一個 Home Chat 仍可能是完整存取權）不算通過，要用 1.9、1.10 在 UI 確認 |
+
+### 用 Nexus 快速建立時另外檢查
+
+| # | 檢查什麼 | 怎麼檢查 | 預期結果 |
+|---|---|---|---|
+| 1.14 | 狀態完整 | `scripts/team-setup.sh --check` | 結束代碼 0：每個 Bot `Created`、SOUL `up to date`；Nexus 的 skill `up to date`、初始記憶 `deployed`、團隊索引 `filled` |
+| 1.15 | 重跑不會改變任何東西 | 再請 Nexus「安裝團隊」；再執行一次 `scripts/team-setup.sh` | Nexus 不送任何卡片，說團隊已完整；腳本每個 SOUL 都是 `Already up to date.`，不詢問、不寫入 |
+| 1.16 | 模型與 effort | Nexus 執行 `orca bot set --json` 的輸出，或 UI | 和 manifest 相同（`-` 代表代理程式預設，不會執行 `bot set`）。`orca bot list --json` 不顯示模型，不能用它檢查 |
+| 1.17 | 四處檢視 | Nexus 執行 `orca bot look-around set --json` 的輸出，或齒輪 | 和 manifest 相同（預設關閉） |
+| 1.18 | 權限關卡有守住 | `orca bot chats --bot <Name> --json`；Nexus 的對話 | 你在 Nexus 的對話確認權限之前，新 Bot 除了建立時的 Home Chat 之外沒有其他對話；Nexus 沒有對任何新 Bot 執行 `orchestration send` |
+| 1.19 | 第一個 Home Chat 已換掉 | 每個新 Bot 的 Home Chat 盾牌圖示（1.10） | 每個 Bot 都已開新的 Home Chat，盾牌圖示和齒輪設定相同；交代工作前完成 |
 
 **之後定期檢查**：在替我核准下，Bot 改自己資料夾裡的檔案（包括 SOUL.md 和記憶）不經審查。定期重跑 1.3 的 `scripts/deploy.sh --dry-run --all`：SOUL.md 被改過的話，會顯示 diff 或略過訊息，而不是 `Already up to date.`。另外偶爾看一下各 Bot 的 `~/.orca/bots/<name>/MEMORY.md`。
 
@@ -67,7 +79,7 @@
 
 ## 5. 回報格式
 
-- 環境：Orca 版本、建立方式（UI 或其他）、日期。
+- 環境：Orca 版本、建立方式（快速建立或手動 UI）、日期。快速建立時加上：送出的卡片、按下的卡片、手動完成的步驟。
 - 每個 Bot 一列：名稱、狀態（Created／Existing／Blocked）、Agent 與模型、權限、四處檢視、記憶維護、SOUL 是否一致、行為測試結果。
 - 每個驗收項目的結果（PASS／FAIL／NOT SUPPORTED／NOT TESTED）與證據。
 - 實際配置和規格建議的差異、原因與替代方案；不支援的能力與降級方式。
