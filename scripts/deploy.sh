@@ -14,9 +14,20 @@
 
 set -euo pipefail
 
-ALL_BOTS="nexus nova atlas muse scout builder critic sentinel watchdog librarian"
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
 BOTS_DIR="$HOME/.orca/bots"
+
+# The bot folders come from the team manifest (column 2), the local copy first.
+if [ -f "$REPO_ROOT/bots/team-manifest.local.tsv" ]; then
+  MANIFEST="$REPO_ROOT/bots/team-manifest.local.tsv"
+else
+  MANIFEST="$REPO_ROOT/bots/team-manifest.tsv"
+fi
+if [ ! -f "$MANIFEST" ]; then
+  echo "Error: $MANIFEST not found. Run this script from a complete copy of the repo." >&2
+  exit 1
+fi
+ALL_BOTS="$(awk -F'\t' '!/^#/ && NF { printf "%s%s", sep, $2; sep = " " }' "$MANIFEST")"
 
 usage() {
   cat <<EOF
@@ -24,7 +35,7 @@ Usage: scripts/deploy.sh [--dry-run] (--all | <bot>...)
 
 Deploy bots/<bot>/SOUL.md to $BOTS_DIR/<bot>/SOUL.md.
 
-  --all       Deploy all ten bots: $ALL_BOTS
+  --all       Deploy every bot in ${MANIFEST#"$REPO_ROOT"/}: $ALL_BOTS
   --dry-run   Show what would change; write nothing
   -h, --help  Show this help
 
