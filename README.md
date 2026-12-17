@@ -94,7 +94,7 @@ Full table: [docs/examples/alpha-readiness.md](docs/examples/alpha-readiness.md)
 - Orca on macOS, with **Settings → Bots → Enable bots** turned on.
 - Last tested on Orca 1.4.301 with Orca's Traditional Chinese UI. The steps were tested when the team was built in two passes (the nine specialists on 1.4.292, Nexus on 1.4.301); the merged single-pass flow has not been re-run from scratch yet. Orca's UI may change between versions.
 - Claude Code as each bot's agent (the default). The author picks Opus 5.5 in each chat.
-- A clone of this repository. `jq` is optional, for reading bot IDs from `orca bot list --json`.
+- A clone of this repository. `jq` is needed for `scripts/team-setup.sh` (macOS 15 and later include it); the manual path only uses it to read bot IDs.
 
 ## Quick start
 
@@ -104,6 +104,8 @@ Full table: [docs/examples/alpha-readiness.md](docs/examples/alpha-readiness.md)
 4. Deploy Nexus's initial memory and fill in its team directory ([step 3](docs/setup-runbook.en.md#3-nexuss-initial-memory)).
 5. Start a new Home Chat with each bot, then add the avatars and the team group ([steps 4–6](docs/setup-runbook.en.md#4-start-a-new-home-chat)).
 6. Check the result with the [acceptance checklist](docs/acceptance-checklist.md) (Traditional Chinese).
+
+**Shorter path:** create Nexus by hand, run `scripts/team-setup.sh`, ask Nexus "Install the team", press the nine Create bot cards it offers and work through its checklist, then run `scripts/team-setup.sh` again ([Quick setup with Nexus](docs/setup-runbook.en.md#quick-setup-with-nexus)). The steps above stay as the manual path and the fallback.
 
 Full steps: [English runbook](docs/setup-runbook.en.md) (condensed) or [繁體中文 runbook](docs/setup-runbook.md).
 
@@ -167,11 +169,15 @@ Every default and where it lives: [docs/customization.md](docs/customization.md)
 | `bots/<name>/SOUL.md` | Each bot's SOUL file, with its `avatar.png` next to it | English |
 | `bots/shared-operating-rules.md` | The rules embedded in every SOUL | English |
 | `bots/nexus/initial-memory/` | Nexus's starting memory, including a team directory template | English |
+| `bots/team-manifest.tsv` | The team: name, folder, agent, model, effort and Look around per bot; copy to `bots/team-manifest.local.tsv` for your own mix | — |
+| `bots/nexus/skills/install-team/SKILL.md` | Nexus's skill for the quick setup: Create bot cards, permission gate, settings | English |
+| `scripts/team-setup.sh` | Quick setup file steps (SOUL deploy, Nexus skill, memory, team directory) and `--check` | — |
 | `scripts/deploy.sh` | Deploys SOUL files: backs up, shows a diff and asks before writing | — |
+| `scripts/tests/team-setup.test.sh` | Tests for both scripts with a fake `HOME` and a stub `orca` | — |
 
 ## Known limitations
 
-1. **Setup is manual.** You create the ten bots one by one in Orca's UI; there is no single install command.
+1. **Setup is partly automated.** One script (run twice), one request to Nexus and nine Create bot presses. Each bot's permission, Memory upkeep, new Home Chat, avatar and the group are still set in Orca's UI, because Orca has no command for them. New bots start in Full access until you change their gear and replace their first Home Chat.
 2. **Rules, not isolation.** The approval rules are instructions. Auto mode is a classifier, not a sandbox: without review it lets through reads, by default even outside the working directory, and edits in a bot's folder and the extra directories Orca adds; it is not told which bots are meant to be read-only ([details](#permission-default)). Bots inherit your Claude Code MCP servers and plugins and the sign-ins of `gh`, cloud CLIs and `ssh` in your shell.
 3. **Narrowly tested.** Only on Orca 1.4.301 on macOS with the Traditional Chinese UI, so English UI labels may differ. Most docs beyond this README and the English runbook are in Traditional Chinese.
 

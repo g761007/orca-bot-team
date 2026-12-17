@@ -465,7 +465,7 @@ Nexus is the team's general-purpose assistant and cross-role coordinator. Accept
 
 ## 7. 建立順序與權限矩陣
 
-建立順序和 [`setup-runbook.md`](setup-runbook.md) 相同，各步驟的操作細節見 runbook 同編號的小節。
+建立順序和 [`setup-runbook.md`](setup-runbook.md) 的手動流程相同，各步驟的操作細節見 runbook 同編號的小節。runbook 的「用 Nexus 快速建立」順序不同：先手動建立 Nexus，再由 Nexus 送出其他九個 Bot 的建立卡片；兩次 `scripts/team-setup.sh` 之間的步驟與權限關卡見 runbook。
 
 - 準備（runbook 的前置條件）：盤點 Orca 版本、既有 Bot（遇到同名先回報）、可用模型與跨 Bot 機制；必須先把 Orca 的聊天預設權限從完整存取權改成「替我核准」或「請求核准」（每個 Bot 的第一個 Home Chat 用這個權限，第 4 步也在那裡下指令）。提出建立計畫，待使用者核准。
 1. 建立十個 Bot 並設定：先九位專業 Bot（Nova、Atlas、Muse、Scout、Builder、Critic、Sentinel、Librarian、Watchdog），最後是 Nexus。每個 Bot 建立後立刻設定權限（第 3 節）、關閉四處檢視、記憶維護改成每週。Nexus 排在最後，因為它的團隊索引和諮詢測試都需要專業 Bot 已經存在。

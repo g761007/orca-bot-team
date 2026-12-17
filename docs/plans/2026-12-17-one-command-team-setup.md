@@ -1,6 +1,6 @@
 # Plan: one-command team setup
 
-Status: proposal, not started. Written 2026-12-17 against Orca CLI 1.4.312. Nothing in this plan has been implemented.
+Status: slices 1–5 implemented on 2026-12-17 (`bots/team-manifest.tsv`, `scripts/team-setup.sh`, `bots/nexus/skills/install-team/SKILL.md`, the Nexus SOUL allowance, docs); slice 0 results below. Written 2026-12-17 against Orca CLI 1.4.312. The fresh-profile run in slice 5's verification has not been done yet.
 
 ## Question and short answer
 
@@ -56,6 +56,21 @@ Unverified behaviours that affect the design:
 - U6. `look-around set --bot` and `new-chat --bot` for another bot (facts 6 and 7).
 - U7. Whether a bot picks up a skill at `~/.orca/bots/<name>/skills/<skill>/SKILL.md` without other registration.
 - U8. Whether the read-only permission query in the runbook (`bots` table, `permissionMode` column in the profile state database) still works on 1.4.312.
+
+## Slice 0 results
+
+Checked on Orca 1.4.312 on 2026-12-17 with an owner-approved throwaway bot, from Nexus's chat and with read-only checks; the throwaway bot was removed afterwards.
+
+| # | Behaviour | Command or check | Result | Design change |
+|---|---|---|---|---|
+| U1 | Offer from a plain terminal | `orca bot create --offer` outside a bot chat | Refused: `ok: false`, `invalid_argument`, "Run this from a bot's chat." | None: cards are offered from Nexus's chat; the script only prints the commands (`--commands`) |
+| U2 | Offer a name that already exists | `orca bot create --offer --name <existing> --json` | `ok: true`, `offered: false`, "already has a bot named …; no card was shown". Not tested: two cards for the same new name both pressed | The skill reads `offered`, not only `ok`, reports names not offered, and never re-sends cards |
+| U3 | Watches / does / reports | Card and generated SOUL | The card shows them before Create; they land in the SOUL's `## How I work` | None: the installer leaves them out (the repo SOUL replaces that section) |
+| U4 | SOUL.md written for a card-created bot | Read the new bot's SOUL.md | Line 1 `# <name>`, line 2 blank, line 3 the purpose, then `## How I work` and `## Never`. The folder also gets AGENTS.md, CLAUDE.md, MEMORY.md, bot.json, memory/ and skills/ | None: `deploy.sh` and the status check work as designed |
+| U5 | Starting permission of a card-created bot | Owner, and the read-only database check | Full access right after Create. After the gear is set to Approve for me, `permissionMode` is `auto`, but the first Home Chat stays in Full access (`homePermissionFollowed`) until a new Home Chat replaces it | Gate: gear first, then a new Home Chat before any work; `--check` reports a Home Chat that followed Full access as `UNKNOWN`, never `PASS` |
+| U6 | `look-around set --bot` / `new-chat --bot` for another bot from Nexus's chat | Both with `--json` | `look-around set --bot <other> --off` works. `new-chat --bot <other>` is refused: "Only the bot's own Home Chat can start a new Home Chat." | Look around is set by the skill; a new Home Chat stays a manual UI step per bot |
+| U7 | Skill picked up from `skills/<skill>/SKILL.md` | Write a probe skill into an existing bot's folder | Picked up in the bot's existing Home Chat with no other registration (`.claude/skills` and `.agents/skills` are symlinks to `skills/`) | None |
+| U8 | Read-only permission query | `sqlite3 -readonly` on the profile database | The old `bots` table is gone. Bots are one JSON array in `profile_state_documents`, row `domain = 'bots'`, column `payload`; `permissionMode` is `auto` or `ask`; a fresh bot has no `permissionMode`. Undocumented schema | `--check` uses the new query; missing table, row or record → `UNKNOWN`; missing `permissionMode` or any other value → `FAIL`. Runbook and checklist updated |
 
 ## Options considered
 
@@ -180,7 +195,20 @@ With the owner's approval and in the owner's presence, from Nexus's chat: offer 
 **Slice 5: docs.** The changes listed above, en and zh-TW together.
 *Verify:* a fresh setup on a clean Orca profile following only the new quick setup, scored with the updated acceptance checklist; the manual runbook still works unchanged as the fallback.
 
+## Implementation notes (2026-12-17)
+
+Where the implementation differs from the text above:
+
+- **Nexus's initial memory is copied on the second script run, not the first.** The guard compares Nexus's `MEMORY.md` with another team bot's (Orca's default for a new bot); with Nexus created first there is nothing to compare with on the first run, so the script reports "waiting for another team bot to compare with" and copies on the run after the cards are pressed. If Nexus's memory changed in between, it is left alone and the status says so.
+- **`scripts/team-setup.sh --commands`** prints the exact `orca bot create --offer`, `orca bot set` and `orca bot look-around set` commands from the manifest and `orca bot list --json`. The skill runs what it prints instead of building commands itself, so the commands are covered by the shell tests and a dry run is just showing them.
+- **Manifest:** `-` marks an agent-default model or effort (empty fields also work). The owner's local copy is `bots/team-manifest.local.tsv`, ignored by git; `deploy.sh`, `team-setup.sh` and the skill use it when it exists.
+- **Statuses:** `Missing`, `Created`, `Existing-mismatch` (agent differs from the manifest, or the bot's SOUL title or purpose differs from the repo's) and `Duplicate`. Only `Created` bots get settings commands or a team directory entry.
+- **Permission check:** see U5 and U8 in [Slice 0 results](#slice-0-results). `--check` exits 3 on `FAIL`; `UNKNOWN` never counts as a pass.
+- **Tests:** `scripts/tests/team-setup.test.sh` (fake `HOME`, fake `~/.orca/bots`, stub `orca`, simulated profile database).
+
 ## Open questions for the owner
+
+Owner decisions (2026-12-17): every recommendation below was accepted.
 
 1. **Hybrid (script + Nexus skill), pure script, or skill only?** Recommendation: hybrid. Creation needs a bot chat; file writes are safer in the owner's terminal with the existing diff review.
 2. **May Nexus run the file steps itself** (deploy, memory, directory) with a non-interactive flag, so the owner never opens a terminal after step 2? Recommendation: no, at least for the first version. It would make Nexus write into nine other bots' folders, outside its own directory, and drop the per-file diff review. Revisit after slice 4.

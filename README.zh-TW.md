@@ -94,7 +94,7 @@ flowchart TD
 - macOS 上的 Orca，**Settings → Bots → Enable bots** 已開啟。
 - 最後測試版本：Orca 1.4.301，介面為台灣正體中文。這些步驟是分兩次建立時測試的（九位專業 Bot 在 1.4.292，Nexus 在 1.4.301）；整併後的一次建立流程還沒有從頭重跑。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。
 - 每個 Bot 的代理程式是 Claude Code（預設）。作者在每個對話選 Opus 5.5。
-- 這個 repo 的 clone。`jq`（選用）：從 `orca bot list --json` 取出 Bot ID。
+- 這個 repo 的 clone。`scripts/team-setup.sh` 需要 `jq`（macOS 15 以後內建）；手動流程只用它取出 Bot ID。
 
 ## 快速開始
 
@@ -104,6 +104,8 @@ flowchart TD
 4. 部署 Nexus 初始記憶，填好團隊索引（[第 3 步](docs/setup-runbook.md#3-nexus-初始記憶)）。
 5. 每個 Bot 開新的 Home Chat，再加上頭像與群組（[第 4–6 步](docs/setup-runbook.md#4-開新的-home-chat)）。
 6. 依[驗收清單](docs/acceptance-checklist.md)檢查。
+
+**較短的流程**：手動建立 Nexus，執行 `scripts/team-setup.sh`，請 Nexus「安裝團隊」，按下它送出的九張「建立 Bot」卡片並照它的清單設定，再執行一次 `scripts/team-setup.sh`（[用 Nexus 快速建立](docs/setup-runbook.md#用-nexus-快速建立)）。上面的步驟保留為手動流程，也是行不通時的備案。
 
 完整步驟：[繁體中文 runbook](docs/setup-runbook.md)，或[英文精簡版](docs/setup-runbook.en.md)。
 
@@ -167,11 +169,15 @@ flowchart TD
 | `bots/<name>/SOUL.md` | 各 Bot 的 SOUL.md，旁邊是它的 `avatar.png` | 英文 |
 | `bots/shared-operating-rules.md` | 內嵌在每份 SOUL 的共通規範 | 英文 |
 | `bots/nexus/initial-memory/` | Nexus 的初始記憶，含團隊索引範本 | 英文 |
+| `bots/team-manifest.tsv` | 團隊清單：每個 Bot 的名稱、資料夾、代理程式、模型、effort 與四處檢視；要用自己的組合，複製成 `bots/team-manifest.local.tsv` | — |
+| `bots/nexus/skills/install-team/SKILL.md` | 快速建立用的 Nexus skill：建立 Bot 卡片、權限關卡、設定 | 英文 |
+| `scripts/team-setup.sh` | 快速建立的檔案步驟（部署 SOUL、Nexus skill、記憶、團隊索引）與 `--check` | — |
 | `scripts/deploy.sh` | 部署 SOUL：先備份、顯示 diff、確認後才寫入 | — |
+| `scripts/tests/team-setup.test.sh` | 兩個腳本的測試，用假的 `HOME` 與 `orca` stub | — |
 
 ## 已知限制
 
-1. **要手動建立。** 十個 Bot 要在 Orca 介面逐一建立，沒有單一指令的安裝方式。
+1. **部分自動化。** 一個腳本（執行兩次）、一次請 Nexus 安裝、按九次「建立 Bot」。每個 Bot 的權限、記憶維護、新的 Home Chat、頭像與群組仍要在 Orca 介面設定，因為 Orca 沒有對應的指令。新 Bot 建立時是完整存取權，要改好齒輪設定並換掉第一個 Home Chat 才算安全。
 2. **靠規則，不是隔離。** 核准規則是指令。auto mode 是分類器，不是沙箱：讀取（預設連工作目錄外的檔案也包括在內），以及在 Bot 自己資料夾和 Orca 加入的額外目錄裡改檔，都不經審查，它也不知道哪些 Bot 應該唯讀（見[權限預設](#權限預設)）。Bot 會繼承你 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 的登入狀態。
 3. **測試範圍有限。** 只在 macOS 上的 Orca 1.4.301、繁體中文介面測試過，英文介面的名稱可能不同。除了英文 README 和英文 runbook，大部分文件是繁體中文。
 
