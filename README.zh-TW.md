@@ -1,12 +1,12 @@
 # Orca Bot Team
 
-**十位 AI 隊友，決定權只在你手上。**
+**十二位 AI 隊友，決定權只在你手上。**
 
 [English](README.md) · 繁體中文
 
-![Orca Bot Team：團隊領導 Nexus 與九位專業 Bot](docs/banner.png)
+![Orca Bot Team：團隊領導 Nexus 與十一位專業 Bot](docs/banner.png)
 
-可以直接部署到 [Orca](https://github.com/stablyai/orca) 的產品與工程 Bot 團隊：Nexus 協調九位專業 Bot，負責發想、規劃、實作、審查與文件；關鍵決定留給你。
+可以直接部署到 [Orca](https://github.com/stablyai/orca) 的產品與工程 Bot 團隊：Nexus 協調十一位專業 Bot，負責發想、規劃、實作、審查與文件；關鍵決定留給你。
 
 *非官方的社群範本，和 Orca 官方無關，也沒有經過官方背書。*
 
@@ -26,7 +26,7 @@
 flowchart TD
     You(["👤 你"])
     Nexus["Nexus<br/>協調者"]
-    Consult["專業 Bot 回答問題<br/>Nova · Scout · Atlas · Muse · Builder · Critic · Sentinel · Watchdog · Librarian"]
+    Consult["專業 Bot 回答問題<br/>Nova · Scout · Atlas · Muse · Builder · Critic · Sentinel · Watchdog · Librarian · Pixel · Balance"]
     Gate{{"✋ 核准點<br/>你在 Nexus 的對話中核准計畫與範圍"}}
     Work["專業 Bot 執行核准的工作<br/>例如 Builder 在分支上實作、Librarian 改文件"]
     Yours(["👤 你負責 merge、部署與發布"])
@@ -44,7 +44,7 @@ flowchart TD
 
 ![Orca 對話：Nexus 交辦 Sentinel 檢查、收到回覆，再把修正交給 Builder，並把決定留給你](docs/screenshots/dispatch-and-reply.png)
 
-*截圖為 Orca 的繁體中文介面。*
+*截圖為 Orca 的繁體中文介面，拍攝時是原本的十個 Bot。*
 
 - **提問不用核准，動手要。** Nexus 用唯讀的提問諮詢專業 Bot，不必每次問你。要交出實際工作（`--type handoff`）之前，它會先在對話中問你，等你明確核准。
 - **先給計畫，再動手。** 任何修改之前，每個 Bot 都會先說明它的理解與計畫，等你確認。
@@ -53,7 +53,7 @@ flowchart TD
 
 ## 團隊
 
-![十個 Bot](docs/avatars.png)
+![十二個 Bot](docs/avatars.png)
 
 - **Nexus**——團隊領導：直接回答、把需求轉給合適的 Bot、諮詢專業 Bot 並整合它們的實際結果。只負責協調，不核准修改。
 - **Nova**——產品策略：和你一起探索點子、使用者、定位、商業模式與 MVP 範圍，不把腦力激盪當成已核准的需求。
@@ -65,6 +65,8 @@ flowchart TD
 - **Sentinel**——資安：審查程式碼、相依套件與設定中已確認、可觸及的風險，附證據。唯讀。
 - **Watchdog**——DevOps／SRE：分析 CI/CD 失敗與授權的日誌，建議緩解方式。唯讀；沒有你的核准不會動手修復。
 - **Librarian**——技術文件：讓 README、指南、ADR 與版本說明和程式碼、已核准的決定保持一致。
+- **Pixel**——遊戲美術：用 Blender 建模、綁骨架、做動畫並匯出遊戲裡的素材，對照已核准的美術規格檢查。使用者流程、畫面與 UI 元件仍由 Muse 負責。
+- **Balance**——遊戲數值與系統設計：處理戰鬥數值、難度、經濟與隨機獎勵，每個提案都附計算或模擬。
 
 ![Orca 側欄：Bot 團隊與共用群組](docs/screenshots/bot-team.png)
 
@@ -92,20 +94,20 @@ flowchart TD
 ## 需求
 
 - macOS 上的 Orca，**Settings → Bots → Enable bots** 已開啟。
-- 最後測試版本：Orca 1.4.301，介面為台灣正體中文。這些步驟是分兩次建立時測試的（九位專業 Bot 在 1.4.292，Nexus 在 1.4.301）；整併後的一次建立流程還沒有從頭重跑。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。
+- 最後測試版本：Orca 1.4.301，介面為台灣正體中文。這些步驟是原本的十個 Bot 分兩次建立時測試的（當時的九位專業 Bot 在 1.4.292，Nexus 在 1.4.301）；整併後的一次建立流程還沒有從頭重跑。Pixel 與 Balance 是之後手動建立加入的，十二個 Bot 的建立流程還沒有從頭跑過。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。
 - 每個 Bot 的代理程式是 Claude Code（預設）。作者在每個對話選 Opus 5.5。
 - 這個 repo 的 clone。`scripts/team-setup.sh` 需要 `jq`（macOS 15 以後內建）；手動流程只用它取出 Bot ID。
 
 ## 快速開始
 
 1. **必須先做：** 在「設定 → 代理程式 → 權限」（Orca 1.4.302）把 Orca 的聊天預設權限從完整存取權改成「替我核准」或「請求核准」（[原因](#權限與風險)）。
-2. 在 Orca 建立十個 Bot，每個建立後立刻設定權限（[runbook 第 1 步](docs/setup-runbook.md#1-建立十個-bot-並設定)）。
+2. 在 Orca 建立十二個 Bot，每個建立後立刻設定權限（[runbook 第 1 步](docs/setup-runbook.md#1-建立十二個-bot-並設定)）。
 3. 在 repo 根目錄用 `scripts/deploy.sh --all` 部署 SOUL（[第 2 步](docs/setup-runbook.md#2-部署-soulmd)）。
 4. 部署 Nexus 初始記憶，填好團隊索引（[第 3 步](docs/setup-runbook.md#3-nexus-初始記憶)）。
 5. 每個 Bot 開新的 Home Chat，再加上頭像與群組（[第 4–6 步](docs/setup-runbook.md#4-開新的-home-chat)）。
 6. 依[驗收清單](docs/acceptance-checklist.md)檢查。
 
-**較短的流程**：手動建立 Nexus，執行 `scripts/team-setup.sh`，請 Nexus「安裝團隊」，按下它送出的九張「建立 Bot」卡片並照它的清單設定，再執行一次 `scripts/team-setup.sh`（[用 Nexus 快速建立](docs/setup-runbook.md#用-nexus-快速建立)）。上面的步驟保留為手動流程，也是行不通時的備案。
+**較短的流程**：手動建立 Nexus，執行 `scripts/team-setup.sh`，請 Nexus「安裝團隊」，按下它送出的十一張「建立 Bot」卡片並照它的清單設定，再執行一次 `scripts/team-setup.sh`（[用 Nexus 快速建立](docs/setup-runbook.md#用-nexus-快速建立)）。上面的步驟保留為手動流程，也是行不通時的備案。
 
 完整步驟：[繁體中文 runbook](docs/setup-runbook.md)，或[英文精簡版](docs/setup-runbook.en.md)。
 
@@ -130,7 +132,7 @@ flowchart TD
 
 ### 權限預設
 
-**權限預設：十個 Bot 都用「替我核准」（Claude Code 的 auto mode）。**
+**權限預設：十二個 Bot 都用「替我核准」（Claude Code 的 auto mode）。**
 
 - **風險**：auto mode 是分類器，不是沙箱。讀取（預設連工作目錄外的檔案也包括在內），以及在對話自己的資料夾裡改檔，都不經審查直接放行；Bot 對話的資料夾就是 `~/.orca/bots/<name>`，包括它的 SOUL.md 和記憶。其他操作才交給分類器，由它擋下判斷有風險的操作，但它不知道哪些 Bot 應該唯讀。所以唯讀角色的「唯讀」只靠 SOUL 規則。Orca 叫醒 Bot 時，還會用 --add-dir 加入幾個額外工作目錄：各 Bot 共用的 agent-session-attachments、該對話的 chat-scratch、該 Bot 的 bot-linked-skills。官方文件說額外目錄的檔案比照原工作目錄的權限規則，所以在 auto mode 下，任何 Bot 都可能不經審查改寫共用附件目錄裡其他對話的附件。Builder 等寫入角色改檔前，工具層不會再詢問你。Bot 會繼承你全域 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 等工具的登入狀態。
 - **適用前提**：這個環境沒有正式環境的憑證；`gh` 沒有登入，或只有唯讀權限；你全域 Claude Code 的 MCP 與 plugin，都不能寫入你在意的帳號或系統（例如訊息、email、雲端、發布）；`ssh` 也連不到重要的主機；只用在非敏感的 repo。有任何一項不符合，就改成請求核准。
@@ -138,16 +140,16 @@ flowchart TD
 
 ### 成本
 
-一共十個 Bot，Nexus 每次諮詢都開新對話，用量會比單一對話高。
+一共十二個 Bot，Nexus 每次諮詢都開新對話，用量會比單一對話高。
 
 ## 自訂
 
 這個範本保留作者自己的設定當預設值：
 
-- **語言**：繁體中文（台灣），寫在 `bots/shared-operating-rules.md`（十份 SOUL 內嵌同一段）與各角色的「Respond in …」那一行。
+- **語言**：繁體中文（台灣），寫在 `bots/shared-operating-rules.md`（十二份 SOUL 內嵌同一段）與各角色的「Respond in …」那一行。
 - **時區**：Asia/Taipei，寫在同一份共通規範。
 - **模型**：Opus 5.5，在 Orca 的每個對話選擇。
-- **權限模式**：十個 Bot 都用「替我核准」（見[權限與風險](#權限與風險)）。Nexus 的 SOUL 與團隊索引沒有綁定權限模式，改權限不必改 SOUL。
+- **權限模式**：十二個 Bot 都用「替我核准」（見[權限與風險](#權限與風險)）。Nexus 的 SOUL 與團隊索引沒有綁定權限模式，改權限不必改 SOUL。
 - **工具與 Skills**：各 SOUL 的 `# Tools and Skills` 只寫能力類別與使用條件（例如「if installed」「if available in this session」），沒有列特定的安裝清單。要指定你自己的工具，改這一段。
 - **Nexus 的初始工作偏好**：`bots/nexus/initial-memory/MEMORY.md` 第 7–10 行（`[decision]`）是作者的工作偏好。部署前改成你的，或刪掉不要的行。
 
@@ -177,9 +179,9 @@ flowchart TD
 
 ## 已知限制
 
-1. **部分自動化。** 一個腳本（執行兩次）、一次請 Nexus 安裝、按九次「建立 Bot」。每個 Bot 的權限、記憶維護、新的 Home Chat、頭像與群組仍要在 Orca 介面設定，因為 Orca 沒有對應的指令。新 Bot 建立時是完整存取權，要改好齒輪設定並換掉第一個 Home Chat 才算安全。
+1. **部分自動化。** 一個腳本（執行兩次）、一次請 Nexus 安裝、按十一次「建立 Bot」。每個 Bot 的權限、記憶維護、新的 Home Chat、頭像與群組仍要在 Orca 介面設定，因為 Orca 沒有對應的指令。新 Bot 建立時是完整存取權，要改好齒輪設定並換掉第一個 Home Chat 才算安全。
 2. **靠規則，不是隔離。** 核准規則是指令。auto mode 是分類器，不是沙箱：讀取（預設連工作目錄外的檔案也包括在內），以及在 Bot 自己資料夾和 Orca 加入的額外目錄裡改檔，都不經審查，它也不知道哪些 Bot 應該唯讀（見[權限預設](#權限預設)）。Bot 會繼承你 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 的登入狀態。
-3. **測試範圍有限。** 只在 macOS 上的 Orca 1.4.301、繁體中文介面測試過，英文介面的名稱可能不同。除了英文 README 和英文 runbook，大部分文件是繁體中文。
+3. **測試範圍有限。** 只用原本的十個 Bot，在 macOS 上的 Orca 1.4.301、繁體中文介面測試過，英文介面的名稱可能不同。十二個 Bot 的建立流程還沒有從頭跑過。除了英文 README 和英文 runbook，大部分文件是繁體中文。
 
 遇到問題見 [docs/troubleshooting.md](docs/troubleshooting.md)。裝好了或卡住了，歡迎填一份 [setup report](../../issues/new?template=setup-report.yml)（英文表單）。
 
@@ -189,4 +191,4 @@ flowchart TD
 
 這是非官方的社群範本，和 Orca（[stablyai/orca](https://github.com/stablyai/orca)）官方無關，也沒有經過官方審查或背書。
 
-`docs/banner.png`、`docs/avatars.png` 與十張 `bots/<name>/avatar.png` 是 AI 生成的圖片。`docs/banner.png` 與 `docs/avatars.png` 保留了生成時的 C2PA metadata（內容來源資訊）；十張頭像是從 `docs/avatars.png` 裁切的，沒有這些 metadata。
+`docs/banner.png`、`docs/avatars.png` 與十二張 `bots/<name>/avatar.png` 是 AI 生成的圖片。`docs/banner.png` 內嵌生成時的 C2PA metadata（內容來源資訊），簽章沒有驗證過。其他圖片都沒有 C2PA metadata：`docs/avatars.png` 是用原本十個 Bot 的合圖加上 Pixel 與 Balance 的頭像合成的；十張頭像是從原本的合圖裁切的，Pixel 與 Balance 的頭像是另外生成再縮小的。

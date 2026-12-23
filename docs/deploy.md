@@ -4,13 +4,13 @@
 
 ## 修改 SOUL.md
 
-1. 編輯 `bots/<name>/SOUL.md`。改的是共通規範的話，十份都要同步修改，`bots/shared-operating-rules.md` 也要一起改。
+1. 編輯 `bots/<name>/SOUL.md`。改的是共通規範的話，十二份都要同步修改，`bots/shared-operating-rules.md` 也要一起改。
 2. 在 repo 根目錄用部署腳本寫入：
 
    ```sh
    scripts/deploy.sh --dry-run --all   # 只顯示差異，不寫入
    scripts/deploy.sh nova atlas        # 部署指定的 Bot
-   scripts/deploy.sh --all             # 部署全部十個
+   scripts/deploy.sh --all             # 部署全部十二個
    ```
 
 3. 開新的 Home Chat 讓 Bot 讀取新內容；既有對話可能仍保留舊內容（開法見 [runbook 第 4 節](setup-runbook.md#4-開新的-home-chat)）。
