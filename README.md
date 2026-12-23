@@ -1,12 +1,12 @@
 # Orca Bot Team
 
-**Ten AI teammates. One decision-maker: you.**
+**Twelve AI teammates. One decision-maker: you.**
 
 English · [繁體中文](README.zh-TW.md)
 
-![Orca Bot Team: team leader Nexus and nine specialist bots](docs/banner.png)
+![Orca Bot Team: team leader Nexus and eleven specialist bots](docs/banner.png)
 
-A ready-to-deploy product & engineering bot team for [Orca](https://github.com/stablyai/orca): Nexus coordinates nine specialists that explore, plan, build, review and document — key decisions stay with you.
+A ready-to-deploy product & engineering bot team for [Orca](https://github.com/stablyai/orca): Nexus coordinates eleven specialists that explore, plan, build, review and document — key decisions stay with you.
 
 *Unofficial community template; not affiliated with or endorsed by the Orca project.*
 
@@ -26,7 +26,7 @@ A ready-to-deploy product & engineering bot team for [Orca](https://github.com/s
 flowchart TD
     You(["👤 You"])
     Nexus["Nexus<br/>coordinator"]
-    Consult["Specialists answer questions<br/>Nova · Scout · Atlas · Muse · Builder · Critic · Sentinel · Watchdog · Librarian"]
+    Consult["Specialists answer questions<br/>Nova · Scout · Atlas · Muse · Builder · Critic · Sentinel · Watchdog · Librarian · Pixel · Balance"]
     Gate{{"✋ Approval point<br/>you approve the plan and scope in Nexus's chat"}}
     Work["A specialist does the approved work<br/>for example Builder on a branch, Librarian on docs"]
     Yours(["👤 You merge, deploy and release"])
@@ -44,7 +44,7 @@ flowchart TD
 
 ![Orca chat: Nexus delegates a check to Sentinel, Sentinel's reply comes back, Nexus hands the fix to Builder and flags a decision for the owner](docs/screenshots/dispatch-and-reply.png)
 
-*Screenshots show Orca's Traditional Chinese UI.*
+*Screenshots show Orca's Traditional Chinese UI, with the original ten-bot team.*
 
 - **Asking needs no approval; doing does.** Nexus can consult specialists with read-only questions without asking you each time. Before it hands off any actual work (`--type handoff`), it asks you in its chat and waits for your explicit approval.
 - **Plans before changes.** Before any change, every bot explains its understanding and plan and waits for your confirmation.
@@ -53,7 +53,7 @@ flowchart TD
 
 ## The team
 
-![The ten bots](docs/avatars.png)
+![The twelve bots](docs/avatars.png)
 
 - **Nexus** — team leader: answers directly, routes requests, consults specialists and combines their actual findings. It coordinates; it does not approve changes.
 - **Nova** — product strategist: explores ideas, users, positioning, business models and MVP scope, and never treats brainstorming as approved requirements.
@@ -65,6 +65,8 @@ flowchart TD
 - **Sentinel** — security engineer: reviews code, dependencies and configuration for confirmed, reachable risks, with evidence. Read-only.
 - **Watchdog** — DevOps/SRE: analyzes CI/CD failures and authorized logs, and recommends mitigations. Read-only; never fixes anything without your approval.
 - **Librarian** — technical writer: keeps READMEs, guides, ADRs and release notes accurate against the code and approved decisions.
+- **Pixel** — game artist: models, rigs, animates and exports in-game assets with Blender, and checks them against the approved art specification. User flows, screens and UI components stay with Muse.
+- **Balance** — game balance and systems designer: works on combat numbers, difficulty, economy and random rewards, and backs every proposal with calculations or simulation.
 
 ![Orca sidebar showing the bot team and its shared group chat](docs/screenshots/bot-team.png)
 
@@ -92,20 +94,20 @@ Full table: [docs/examples/alpha-readiness.md](docs/examples/alpha-readiness.md)
 ## Requirements
 
 - Orca on macOS, with **Settings → Bots → Enable bots** turned on.
-- Last tested on Orca 1.4.301 with Orca's Traditional Chinese UI. The steps were tested when the team was built in two passes (the nine specialists on 1.4.292, Nexus on 1.4.301); the merged single-pass flow has not been re-run from scratch yet. Orca's UI may change between versions.
+- Last tested on Orca 1.4.301 with Orca's Traditional Chinese UI. The steps were tested when the original ten-bot team was built in two passes (its nine specialists on 1.4.292, Nexus on 1.4.301); the merged single-pass flow has not been re-run from scratch yet. Pixel and Balance were added later and created by hand; the twelve-bot setup has not been run from scratch. Orca's UI may change between versions.
 - Claude Code as each bot's agent (the default). The author picks Opus 5.5 in each chat.
 - A clone of this repository. `jq` is needed for `scripts/team-setup.sh` (macOS 15 and later include it); the manual path only uses it to read bot IDs.
 
 ## Quick start
 
 1. **Required first:** in **Settings → Agents → Permissions** (Orca 1.4.302), change Orca's default chat permission from Full access to Approve for me or Ask for approval ([why](#permissions--risks)).
-2. Create the ten bots in Orca and set each one's permission right after creating it ([runbook step 1](docs/setup-runbook.en.md#1-create-and-configure-the-ten-bots)).
+2. Create the twelve bots in Orca and set each one's permission right after creating it ([runbook step 1](docs/setup-runbook.en.md#1-create-and-configure-the-twelve-bots)).
 3. From the repository root, deploy the SOUL files with `scripts/deploy.sh --all` ([step 2](docs/setup-runbook.en.md#2-deploy-soulmd)).
 4. Deploy Nexus's initial memory and fill in its team directory ([step 3](docs/setup-runbook.en.md#3-nexuss-initial-memory)).
 5. Start a new Home Chat with each bot, then add the avatars and the team group ([steps 4–6](docs/setup-runbook.en.md#4-start-a-new-home-chat)).
 6. Check the result with the [acceptance checklist](docs/acceptance-checklist.md) (Traditional Chinese).
 
-**Shorter path:** create Nexus by hand, run `scripts/team-setup.sh`, ask Nexus "Install the team", press the nine Create bot cards it offers and work through its checklist, then run `scripts/team-setup.sh` again ([Quick setup with Nexus](docs/setup-runbook.en.md#quick-setup-with-nexus)). The steps above stay as the manual path and the fallback.
+**Shorter path:** create Nexus by hand, run `scripts/team-setup.sh`, ask Nexus "Install the team", press the eleven Create bot cards it offers and work through its checklist, then run `scripts/team-setup.sh` again ([Quick setup with Nexus](docs/setup-runbook.en.md#quick-setup-with-nexus)). The steps above stay as the manual path and the fallback.
 
 Full steps: [English runbook](docs/setup-runbook.en.md) (condensed) or [繁體中文 runbook](docs/setup-runbook.md).
 
@@ -130,7 +132,7 @@ Two things: the instructions in each SOUL file and the shared rules embedded in 
 
 ### Permission default
 
-**Permission default: all ten bots use Approve for me (Claude Code's auto mode).**
+**Permission default: all twelve bots use Approve for me (Claude Code's auto mode).**
 
 - **Risks:** auto mode is a classifier, not a sandbox. Reads (by default even of files outside the working directory), and file edits inside the chat's own folder, are approved without review; for a bot's chat that folder is `~/.orca/bots/<name>`, including its SOUL.md and memory. Other actions go to the classifier, which blocks what it judges risky, but it is not told which bots are meant to be read-only. So the read-only roles are read-only only because of their SOUL rules. When Orca wakes a bot, it also adds extra working directories with --add-dir: the agent-session-attachments folder shared by all bots, the chat's chat-scratch folder and the bot's bot-linked-skills folder. The official docs say files in additional directories follow the same permission rules as the original working directory, so in auto mode any bot may rewrite other chats' attachments in the shared folder without review. Builder and the other writing roles will not show a tool prompt before changing files; only their SOUL rule makes them confirm the plan in the chat first. Bots inherit your global Claude Code MCP servers and plugins, and whatever `gh`, cloud CLIs, `ssh` and other tools in your shell are signed in to.
 - **Use it only if:** this environment has no production credentials; `gh` is signed out or has read-only access; your global Claude Code MCP servers and plugins can't write to accounts or systems you care about (messaging, email, cloud, publishing), and `ssh` can't reach hosts that matter; and you use the bots only on non-sensitive repositories. If any of these is not true, switch to Ask for approval.
@@ -138,7 +140,7 @@ Two things: the instructions in each SOUL file and the shared rules embedded in 
 
 ### Cost
 
-There are ten bots, and Nexus opens a new chat for every consultation, so usage is higher than with a single chat.
+There are twelve bots, and Nexus opens a new chat for every consultation, so usage is higher than with a single chat.
 
 ## Customize
 
@@ -147,7 +149,7 @@ The template keeps the author's own settings as defaults:
 - **Language:** Traditional Chinese (Taiwan), in `bots/shared-operating-rules.md` (embedded in every SOUL) and in each role's "Respond in …" line.
 - **Time zone:** Asia/Taipei, in the same shared rules.
 - **Model:** Opus 5.5, picked in each chat in Orca.
-- **Permission mode:** all ten bots use Approve for me (see [Permissions & risks](#permissions--risks)). Nexus's SOUL and team directory do not assume a mode, so changing it needs no SOUL edit.
+- **Permission mode:** all twelve bots use Approve for me (see [Permissions & risks](#permissions--risks)). Nexus's SOUL and team directory do not assume a mode, so changing it needs no SOUL edit.
 - **Tools and skills:** each SOUL's `# Tools and Skills` describes capabilities and conditions ("if installed", "if available in this session") rather than a specific install list. Edit it to name your own tools.
 - **Nexus's starting preferences:** lines 7–10 of `bots/nexus/initial-memory/MEMORY.md` (`[decision]`) are the author's working preferences. Change or delete them before you deploy.
 
@@ -177,9 +179,9 @@ Every default and where it lives: [docs/customization.md](docs/customization.md)
 
 ## Known limitations
 
-1. **Setup is partly automated.** One script (run twice), one request to Nexus and nine Create bot presses. Each bot's permission, Memory upkeep, new Home Chat, avatar and the group are still set in Orca's UI, because Orca has no command for them. New bots start in Full access until you change their gear and replace their first Home Chat.
+1. **Setup is partly automated.** One script (run twice), one request to Nexus and eleven Create bot presses. Each bot's permission, Memory upkeep, new Home Chat, avatar and the group are still set in Orca's UI, because Orca has no command for them. New bots start in Full access until you change their gear and replace their first Home Chat.
 2. **Rules, not isolation.** The approval rules are instructions. Auto mode is a classifier, not a sandbox: without review it lets through reads, by default even outside the working directory, and edits in a bot's folder and the extra directories Orca adds; it is not told which bots are meant to be read-only ([details](#permission-default)). Bots inherit your Claude Code MCP servers and plugins and the sign-ins of `gh`, cloud CLIs and `ssh` in your shell.
-3. **Narrowly tested.** Only on Orca 1.4.301 on macOS with the Traditional Chinese UI, so English UI labels may differ. Most docs beyond this README and the English runbook are in Traditional Chinese.
+3. **Narrowly tested.** Only with the original ten bots, on Orca 1.4.301 on macOS with the Traditional Chinese UI, so English UI labels may differ. The twelve-bot setup has not been run from scratch. Most docs beyond this README and the English runbook are in Traditional Chinese.
 
 When something goes wrong, see [docs/troubleshooting.md](docs/troubleshooting.md) (Traditional Chinese). Got it working, or got stuck? Please file a [setup report](../../issues/new?template=setup-report.yml).
 
@@ -189,4 +191,4 @@ When something goes wrong, see [docs/troubleshooting.md](docs/troubleshooting.md
 
 This is an unofficial community template. It is not affiliated with, reviewed or endorsed by the Orca project ([stablyai/orca](https://github.com/stablyai/orca)).
 
-`docs/banner.png`, `docs/avatars.png` and the ten `bots/<name>/avatar.png` files are AI-generated images. `docs/banner.png` and `docs/avatars.png` keep the C2PA metadata (content provenance) from generation; the ten avatars are crops of `docs/avatars.png` and carry no such metadata.
+`docs/banner.png`, `docs/avatars.png` and the twelve `bots/<name>/avatar.png` files are AI-generated images. `docs/banner.png` has embedded C2PA metadata (content provenance) from generation; its signature has not been validated. The other images carry no C2PA metadata: `docs/avatars.png` is a composite of the original ten-bot sheet and the Pixel and Balance avatars, ten of the avatars are crops of that sheet, and those of Pixel and Balance were generated separately and resized.

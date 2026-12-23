@@ -1,6 +1,6 @@
 # Bot 使用指南
 
-說明日常如何使用 Product & Engineering Team 的十個 Bot：團隊領導 Nexus，加上九位專業 Bot。Bot 的建立與設定見 [`setup-runbook.md`](setup-runbook.md)，建立後的驗收見 [`acceptance-checklist.md`](acceptance-checklist.md)。
+說明日常如何使用 Product & Engineering Team 的十二個 Bot：團隊領導 Nexus，加上十一位專業 Bot。Bot 的建立與設定見 [`setup-runbook.md`](setup-runbook.md)，建立後的驗收見 [`acceptance-checklist.md`](acceptance-checklist.md)。
 
 ## 1. 基本操作
 
@@ -19,7 +19,7 @@
 
 ## 2. 權限核准
 
-**權限預設：十個 Bot 都用「替我核准」（Claude Code 的 auto mode）。** 大部分操作不會再詢問你；auto mode 只擋下它判斷有風險的操作，哪些操作不經審查見下面的風險。
+**權限預設：十二個 Bot 都用「替我核准」（Claude Code 的 auto mode）。** 大部分操作不會再詢問你；auto mode 只擋下它判斷有風險的操作，哪些操作不經審查見下面的風險。
 
 - **風險**：auto mode 是分類器，不是沙箱。讀取（預設連工作目錄外的檔案也包括在內），以及在對話自己的資料夾裡改檔，都不經審查直接放行；Bot 對話的資料夾就是 `~/.orca/bots/<name>`，包括它的 SOUL.md 和記憶。其他操作才交給分類器，由它擋下判斷有風險的操作，但它不知道哪些 Bot 應該唯讀。所以唯讀角色的「唯讀」只靠 SOUL 規則。Orca 叫醒 Bot 時，還會用 --add-dir 加入幾個額外工作目錄：各 Bot 共用的 agent-session-attachments、該對話的 chat-scratch、該 Bot 的 bot-linked-skills。官方文件說額外目錄的檔案比照原工作目錄的權限規則，所以在 auto mode 下，任何 Bot 都可能不經審查改寫共用附件目錄裡其他對話的附件。Builder 等寫入角色改檔前，工具層不會再詢問你。Bot 會繼承你全域 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 等工具的登入狀態。
 - **適用前提**：這個環境沒有正式環境的憑證；`gh` 沒有登入，或只有唯讀權限；你全域 Claude Code 的 MCP 與 plugin，都不能寫入你在意的帳號或系統（例如訊息、email、雲端、發布）；`ssh` 也連不到重要的主機；只用在非敏感的 repo。有任何一項不符合，就改成請求核准。
@@ -47,7 +47,7 @@
 - 寫入、刪除、`git push`、部署要看清楚再決定。
 - Nova、Scout、Critic、Sentinel、Watchdog 是唯讀角色。如果發現唯讀角色寫入了專案檔案，請把它改成請求核准。
 - 替我核准下，Bot 改自己資料夾裡的檔案（包括 SOUL.md 和記憶）不經審查。定期在 repo 根目錄執行 `scripts/deploy.sh --dry-run --all`：SOUL.md 被改過的話，會顯示 diff 或略過訊息，而不是 `Already up to date.`。另外偶爾看一下各 Bot 的 `~/.orca/bots/<name>/MEMORY.md`。
-- 十個 Bot 都使用 Claude Code。請求核准的 Bot，**真正的把關是你按下的核准**；替我核准的 Bot，把關是你在對話中的明確核准與 SOUL 規則；auto mode 只擋下它判斷有風險的操作，也不知道哪些 Bot 應該唯讀。
+- 十二個 Bot 都使用 Claude Code。請求核准的 Bot，**真正的把關是你按下的核准**；替我核准的 Bot，把關是你在對話中的明確核准與 SOUL 規則；auto mode 只擋下它判斷有風險的操作，也不知道哪些 Bot 應該唯讀。
 
 ## 3. 典型流程：一個新功能從想法到上線
 
@@ -61,6 +61,15 @@
 | 6. 驗收 | **Muse**、**Critic**、**Sentinel** | 「檢查實作是否符合設計」、「review 這個 branch 的 diff」、「檢查有沒有安全問題」 |
 | 7. 文件 | **Librarian** | 「依這次變更更新 README」 |
 | 8. 上線 | **Watchdog** | 「看一下這個 PR 的 CI 為什麼失敗」；部署由你自己來 |
+
+遊戲專案還可以找這兩位：
+
+| 要做的事 | 找誰 | 你可以這樣說 |
+|---|---|---|
+| 遊戲裡的 3D、2D 素材 | **Pixel** | 「依這份美術規格設計一個新敵人，先給我兩三個方向選」 |
+| 戰鬥數值、難度、經濟、掉落率 | **Balance** | 「檢查這份掉落表：平均要抽幾次？運氣差的時候要幾次？」 |
+
+Muse 負責使用者流程、畫面、UI 元件與設計驗收；Pixel 負責遊戲裡的素材，並提供 Muse 的畫面需要的算圖或圖示。
 
 重點：
 

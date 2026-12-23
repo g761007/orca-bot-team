@@ -1,24 +1,24 @@
 # Setup runbook (condensed)
 
-A condensed English version of [`setup-runbook.md`](setup-runbook.md) (Traditional Chinese), which has more detail. Both were last tested on Orca 1.4.301 on macOS with Orca's Traditional Chinese UI. The English UI labels below were checked against the Orca 1.4.302 source code, not in the running English UI. Use what your Orca shows.
+A condensed English version of [`setup-runbook.md`](setup-runbook.md) (Traditional Chinese), which has more detail. Both were last tested on Orca 1.4.301 on macOS with Orca's Traditional Chinese UI, with the original ten bots. Pixel and Balance were added later and created by hand; the twelve-bot setup has not been run from scratch. The English UI labels below were checked against the Orca 1.4.302 source code, not in the running English UI. Use what your Orca shows.
 
 You create the bots, change their settings and make the group in the Orca UI; the CLI deploys files and checks the result. On 1.4.301 the sidebar collapses Bots into a row of avatars, so click **Bots** to expand it first.
 
 There are two ways to set up the team:
 
-- [Quick setup with Nexus](#quick-setup-with-nexus): create Nexus by hand, run one script, ask Nexus to install the team, press nine Create bot cards and work through a short checklist. Tested with shell tests and a throwaway bot on Orca 1.4.312; a full run on a fresh Orca profile has not been done yet.
-- The manual path, sections 1–7 below: create and configure the ten bots → deploy SOUL.md → Nexus's initial memory → new Home Chat → avatars → group → verify. It is also the fallback when a quick-setup step does not work.
+- [Quick setup with Nexus](#quick-setup-with-nexus): create Nexus by hand, run one script, ask Nexus to install the team, press eleven Create bot cards and work through a short checklist. Tested with shell tests and a throwaway bot on Orca 1.4.312; a full run on a fresh Orca profile has not been done yet.
+- The manual path, sections 1–7 below: create and configure the twelve bots → deploy SOUL.md → Nexus's initial memory → new Home Chat → avatars → group → verify. It is also the fallback when a quick-setup step does not work.
 
 ## Prerequisites
 
 - **Settings → Bots → Enable bots** is on.
-- None of `~/.orca/bots/<name>/` exists for the ten names below. If one does, a bot with that name already exists: stop and check it; do not overwrite it.
+- None of `~/.orca/bots/<name>/` exists for the twelve names below. If one does, a bot with that name already exists: stop and check it; do not overwrite it.
 - A clone of this repository. Run every command below from its root.
 - **Required:** before you create any bot, change Orca's default chat permission from Full access to Approve for me or Ask for approval. Each bot's first Home Chat uses the chat default, and step 4 runs `orca bot new-chat` in that chat; without this change, both run in Full access. The default also applies to other new chats you open in Orca. In Orca 1.4.302 it is under **Settings → Agents → Permissions** (1.4.302 from the source code, not yet checked in the UI); in other versions, use what your Orca shows.
 
 ## Permission default and risks
 
-**Permission default: all ten bots use Approve for me (Claude Code's auto mode).**
+**Permission default: all twelve bots use Approve for me (Claude Code's auto mode).**
 
 - **Risks:** auto mode is a classifier, not a sandbox. Reads (by default even of files outside the working directory), and file edits inside the chat's own folder, are approved without review; for a bot's chat that folder is `~/.orca/bots/<name>`, including its SOUL.md and memory. Other actions go to the classifier, which blocks what it judges risky, but it is not told which bots are meant to be read-only. So the read-only roles are read-only only because of their SOUL rules. When Orca wakes a bot, it also adds extra working directories with --add-dir: the agent-session-attachments folder shared by all bots, the chat's chat-scratch folder and the bot's bot-linked-skills folder. The official docs say files in additional directories follow the same permission rules as the original working directory, so in auto mode any bot may rewrite other chats' attachments in the shared folder without review. Builder and the other writing roles will not show a tool prompt before changing files; only their SOUL rule makes them confirm the plan in the chat first. Bots inherit your global Claude Code MCP servers and plugins, and whatever `gh`, cloud CLIs, `ssh` and other tools in your shell are signed in to.
 - **Use it only if:** this environment has no production credentials; `gh` is signed out or has read-only access; your global Claude Code MCP servers and plugins can't write to accounts or systems you care about (messaging, email, cloud, publishing), and `ssh` can't reach hosts that matter; and you use the bots only on non-sensitive repositories. If any of these is not true, switch to Ask for approval.
@@ -40,9 +40,9 @@ Same prerequisites as above (including the default chat permission). The default
 
 `scripts/team-setup.sh --check` writes nothing. It prints each bot's status (`Missing`, `Created`, `Existing-mismatch` for an unrelated bot with a team name or a different agent, `Duplicate`), whether its SOUL.md is up to date, the state of Nexus's skill, memory and team directory, and an optional read-only permission check (`PASS`, `FAIL` or `UNKNOWN`; see section 7). Exit code 0: complete; 1: something is missing; 3: a bot is not in Approve for me or Ask for approval. More: [`deploy.md`](deploy.md) (Traditional Chinese).
 
-## 1. Create and configure the ten bots
+## 1. Create and configure the twelve bots
 
-Create the nine specialists first and Nexus last:
+Create the eleven specialists first and Nexus last:
 
 | Order | Bot | Folder | Agent | SOUL source |
 |---|---|---|---|---|
@@ -55,7 +55,9 @@ Create the nine specialists first and Nexus last:
 | 7 | Sentinel | `sentinel` | Claude Code | `bots/sentinel/SOUL.md` |
 | 8 | Librarian | `librarian` | Claude Code | `bots/librarian/SOUL.md` |
 | 9 | Watchdog | `watchdog` | Claude Code | `bots/watchdog/SOUL.md` |
-| 10 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
+| 10 | Pixel | `pixel` | Claude Code | `bots/pixel/SOUL.md` |
+| 11 | Balance | `balance` | Claude Code | `bots/balance/SOUL.md` |
+| 12 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
 
 For each bot:
 
@@ -113,7 +115,7 @@ fi
 
 If it prints `Not copied: Nexus MEMORY.md differs ...`, look at `$N/MEMORY.md` and `$N/memory/` first. If Atlas's `MEMORY.md` has changed, compare with another bot that is newly created and unused.
 
-Then fill in the team directory. List the ten bots' names and IDs (this needs `jq`; without it, read the output of `orca bot list --json`):
+Then fill in the team directory. List the twelve bots' names and IDs (this needs `jq`; without it, read the output of `orca bot list --json`):
 
 ```sh
 orca bot list --json | jq -r '.result.bots[] | "\(.name)\t\(.id)"'
@@ -147,7 +149,7 @@ Make sure the avatar panel is really open before you paste: if focus is elsewher
 
 ## 6. Group
 
-**+** → **New group** → name it `Product & Engineering Team`, select all ten bots → **Create**. The group's only setting is its members: open the group → gear (**Group settings…**) at the top right → **Manage members** → select or clear → **Save**.
+**+** → **New group** → name it `Product & Engineering Team`, select all twelve bots → **Create**. The group's only setting is its members: open the group → gear (**Group settings…**) at the top right → **Manage members** → select or clear → **Save**.
 
 There is no CLI for groups. To check from the command line, query Orca's database read-only; never open the live database in write mode:
 
