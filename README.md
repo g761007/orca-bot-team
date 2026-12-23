@@ -159,6 +159,7 @@ Every default and where it lives: [docs/customization.md](docs/customization.md)
 
 | Path | What it is | Language |
 |---|---|---|
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed in each version and how to upgrade | English |
 | [`docs/setup-runbook.en.md`](docs/setup-runbook.en.md) | Setup, step by step (condensed) | English |
 | [`docs/setup-runbook.md`](docs/setup-runbook.md) | Setup, step by step (full) | Traditional Chinese |
 | [`docs/acceptance-checklist.md`](docs/acceptance-checklist.md) | Checks after setup, with commands, expected results and a report format | Traditional Chinese |

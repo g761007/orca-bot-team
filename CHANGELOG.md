@@ -1,0 +1,97 @@
+# Changelog
+
+Notable changes to this template. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), adapted to a template:
+
+- **Major:** you have to set up the team again.
+- **Minor:** new bots or features.
+- **Patch:** wording and small fixes.
+
+Pulling a new version does not change the bots you already installed. The **Upgrading** part of each version says what to do. Versions 1.0.0 and 1.1.0 were numbered afterwards, so their files do not include this changelog.
+
+## [Unreleased]
+
+## [1.2.0] - 2026-12-23
+
+The team grows from ten bots to twelve.
+
+### Added
+
+- **Pixel**, a game artist: models, rigs, animates and exports in-game assets with Blender. User flows, screens and UI components stay with Muse.
+- **Balance**, a game balance and systems designer: works on combat numbers, difficulty, economy and random rewards, and backs every proposal with calculations or simulation.
+- This changelog.
+
+### Changed
+
+- The team list in the shared rules names both new bots, so all twelve SOUL files changed. Nexus's SOUL also describes what they do.
+- The setup docs, the acceptance checklist and the usage guide cover twelve bots.
+- New banner and team picture with twelve bots.
+
+### Upgrading
+
+From 1.1.0:
+
+1. If you use your own `bots/team-manifest.local.tsv`, add the Pixel and Balance rows from `bots/team-manifest.tsv` to it. The scripts read only your copy when it exists.
+2. Create Pixel and Balance in Orca and change each one's permission right away, because a new bot starts in Full access ([runbook step 1](docs/setup-runbook.en.md#1-create-and-configure-the-twelve-bots)).
+3. Preview the SOUL changes with `scripts/deploy.sh --dry-run --all`. **Deploying replaces the whole `SOUL.md`, including anything you added to the installed file.** If the preview removes lines you want to keep, copy them into `bots/<name>/SOUL.md` first, or answer `N` for that bot and edit its team list by hand.
+4. Deploy with `scripts/deploy.sh --all`. It asks before each bot and keeps the old file as `SOUL.md.bak-<timestamp>`.
+5. If Nexus's team directory is already filled in, add two rows to `~/.orca/bots/nexus/memory/team-directory.md` by hand: copy the Pixel and Balance rows from `bots/nexus/initial-memory/memory/team-directory.md` and put in the bot IDs from `orca bot list --json`. `scripts/team-setup.sh` never rewrites a filled directory, and its `--check` reports `filled` even when these rows are missing.
+6. Start a new Home Chat with every bot so it reads its new SOUL file. Then add the avatars of the two new bots and add both to your team group.
+
+### Known limitations
+
+- Setting up all twelve bots from scratch has not been tested, by hand or with the quick setup. The tested steps are those of the original ten bots; Pixel and Balance were added later and created by hand.
+- The two new behavior checks for Pixel and Balance in the acceptance checklist have not been run.
+
+## [1.1.0] - 2026-12-17
+
+A shorter setup: one script, run twice, and Nexus helps with the rest.
+
+### Added
+
+- **Quick setup with Nexus.** Create Nexus by hand, run `scripts/team-setup.sh`, ask Nexus to install the team, press the Create bot cards it offers, then run the script again ([steps](docs/setup-runbook.en.md#quick-setup-with-nexus)). The manual path stays as the fallback.
+- `scripts/team-setup.sh` deploys the SOUL files, installs Nexus's `install-team` skill, copies Nexus's initial memory and fills in its team directory. Each write shows a diff and waits for `y`. `--check` shows what is missing and writes nothing.
+- `bots/team-manifest.tsv` lists every bot with its agent, model, effort and Look around setting. For your own mix, copy it to `bots/team-manifest.local.tsv`, which git ignores.
+
+### Changed
+
+- `scripts/deploy.sh` reads its bot list from the manifest and stops if a row is malformed.
+- Nexus's SOUL allows the few commands the install needs, and only when you type the request yourself in Nexus's chat.
+
+### Upgrading
+
+From 1.0.0:
+
+1. Only Nexus's SOUL file changed. Preview it with `scripts/deploy.sh --dry-run nexus`, deploy it with `scripts/deploy.sh nexus`, and start a new Home Chat with Nexus. Deploying replaces the whole file, including anything you added to it.
+2. Optional: run `scripts/team-setup.sh` to install the `install-team` skill for Nexus. It needs `jq`, which macOS 15 and later include. It leaves a Nexus memory you have already changed as it is.
+
+### Known limitations
+
+- The quick setup was tested with shell tests and a throwaway bot on Orca 1.4.312. A full run on a fresh Orca profile has not been done.
+- Permissions, Memory upkeep, new Home Chats, avatars and the group are still set in Orca's UI.
+
+## [1.0.0] - 2026-12-10
+
+First public release: a team of ten bots for Orca.
+
+### Added
+
+- **Nexus**, the team leader, and nine specialists: Nova, Atlas, Muse, Scout, Builder, Critic, Sentinel, Watchdog and Librarian. Each has a SOUL file and an avatar.
+- Shared rules, embedded in every SOUL file, that keep approvals, merges and deployments with you.
+- Initial memory for Nexus, with a team directory template.
+- `scripts/deploy.sh`, which deploys the SOUL files: it shows a diff, asks before writing and keeps a backup.
+- A setup runbook, acceptance checklist, usage guide, customization guide and troubleshooting page, and two condensed examples from real sessions. The README and a condensed runbook are in English; most other docs are in Traditional Chinese.
+
+### Upgrading
+
+Nothing to upgrade from. To set up the team, follow the [runbook](docs/setup-runbook.en.md).
+
+### Known limitations
+
+- You create the ten bots one by one in Orca's UI.
+- Tested only on macOS with Orca's Traditional Chinese UI. The bots were created in two passes, the nine specialists on Orca 1.4.292 and Nexus on 1.4.301; the merged single-pass setup had not been re-run from scratch.
+- The approval rules are instructions, not isolation. See [Permissions & risks](README.md#permissions--risks).
+
+[Unreleased]: https://github.com/g761007/orca-bot-team/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/g761007/orca-bot-team/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/g761007/orca-bot-team/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/g761007/orca-bot-team/releases/tag/v1.0.0
