@@ -159,6 +159,7 @@ flowchart TD
 
 | 路徑 | 內容 | 語言 |
 |---|---|---|
+| [`CHANGELOG.md`](CHANGELOG.md) | 各版本的變更與升級步驟 | 英文 |
 | [`docs/setup-runbook.md`](docs/setup-runbook.md) | 建立與設定的完整步驟 | 繁體中文 |
 | [`docs/setup-runbook.en.md`](docs/setup-runbook.en.md) | 建立與設定的精簡步驟 | 英文 |
 | [`docs/acceptance-checklist.md`](docs/acceptance-checklist.md) | 建立後的驗收項目、指令、預期結果與回報格式 | 繁體中文 |
