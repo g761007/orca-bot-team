@@ -36,7 +36,9 @@ Builder builder
 Critic critic
 Sentinel sentinel
 Librarian librarian
-Watchdog watchdog"
+Watchdog watchdog
+Pixel pixel
+Balance balance"
 
 new_case() {
   current="$1"
@@ -126,9 +128,9 @@ check 'contains "$out" "waiting for another team bot"' "memory waits for a refer
 check '[ "$(tree_sum)" = "$before" ]' "--check wrote nothing"
 run --commands
 check '[ "$rc" -eq 0 ]' "--commands exits 0"
-check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 9 ]' "nine cards, none for Nexus"
+check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 11 ]' "eleven cards, none for Nexus"
 check '! contains "$out" "--name '"'"'Nexus'"'"'"' "no card for an existing bot"
-check '[ "$(count_of "$out" "--agent '"'"'claude'"'"'")" -eq 9 ]' "every card passes --agent explicitly"
+check '[ "$(count_of "$out" "--agent '"'"'claude'"'"'")" -eq 11 ]' "every card passes --agent explicitly"
 check 'contains "$out" "--name '"'"'Nova'"'"' --purpose '"'"'$(purpose nova)'"'"'"' "card purpose is the SOUL summary line"
 check '! contains "$out" "--model"' "no --model when the manifest leaves it blank"
 check '[ "$(count_of "$out" "^orca bot look-around set")" -eq 1 ]' "settings only for existing bots"
@@ -165,24 +167,28 @@ check '[ "$(tree_sum)" = "$before" ]' "--check wrote nothing"
 run_answering n
 check '[ "$(tree_sum)" = "$before" ]' "answering n writes nothing"
 run_answering y
-check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 10 ]' "first run deploys ten SOUL files"
+check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 12 ]' "first run deploys twelve SOUL files"
 check 'contains "$out" "Copied the Nexus initial memory."' "first run copies the initial memory"
 check 'contains "$out" "   Filled."' "first run fills the team directory"
 check '! grep -q "<[a-z]*-bot-id>\|<YYYY-MM-DD>\|<version>" "$BOTS/nexus/memory/team-directory.md"' "no placeholders left"
-check 'grep -q "$(id_of Watchdog)" "$BOTS/nexus/memory/team-directory.md"' "directory holds the bot IDs"
+while read -r name folder; do
+  check 'grep -q "^| $name .*| $(id_of "$name") |" "$BOTS/nexus/memory/team-directory.md"' "directory holds the bot ID of $name"
+done <<EOF
+$TEAM
+EOF
 check 'grep -q "on Orca 1.4.312" "$BOTS/nexus/memory/team-directory.md"' "directory holds the Orca version"
 check '! grep -q "<YYYY-MM-DD>" "$BOTS/nexus/MEMORY.md"' "MEMORY.md date filled"
 check '[ "$rc" -eq 0 ]' "status is complete after the first run (got $rc)"
 after_first="$(tree_sum)"
 run_answering y
 check '[ "$(tree_sum)" = "$after_first" ]' "second run writes nothing"
-check '[ "$(count_of "$out" "Already up to date.")" -eq 10 ]' "second run: every SOUL up to date"
+check '[ "$(count_of "$out" "Already up to date.")" -eq 12 ]' "second run: every SOUL up to date"
 check '! contains "$out" "[y/N]"' "second run asks nothing"
 run --check
 check '[ "$rc" -eq 0 ]' "--check exits 0 when complete"
 run --commands
 check '! contains "$out" "orca bot create"' "complete team: no cards"
-check '[ "$(count_of "$out" "^orca bot look-around set --bot .* --off --json$")" -eq 10 ]' "Look around off for all ten"
+check '[ "$(count_of "$out" "^orca bot look-around set --bot .* --off --json$")" -eq 12 ]' "Look around off for all twelve"
 check 'only_read_commands' "only orca bot list and orca --version were called"
 
 new_case placeholders
@@ -259,7 +265,7 @@ check '[ "$rc" -eq 2 ] && contains "$out" "expected 6 tab-separated fields"' "ma
 new_case deploy-manifest
 make_team
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run --all 2>&1)"
-check '[ "$(count_of "$out" "^== ")" -eq 10 ]' "deploy.sh --all covers the ten manifest bots"
+check '[ "$(count_of "$out" "^== ")" -eq 12 ]' "deploy.sh --all covers the twelve manifest bots"
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run unknownbot 2>&1)"
 check 'contains "$out" "Unknown bot: unknownbot"' "deploy.sh rejects a bot outside the manifest"
 
@@ -279,7 +285,7 @@ all_auto="${all_auto%,}]"
 bots_record "$all_auto"
 before="$(tree_sum)"
 run --check
-check 'contains "$out" ": PASS (10 bot(s) are auto or ask)"' "all auto: PASS"
+check 'contains "$out" ": PASS (12 bot(s) are auto or ask)"' "all auto: PASS"
 check '[ "$rc" -eq 0 ]' "PASS and complete: exit 0"
 check '[ "$(tree_sum)" = "$before" ]' "the permission check writes nothing"
 

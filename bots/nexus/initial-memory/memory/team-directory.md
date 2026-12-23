@@ -16,6 +16,8 @@ Verified <YYYY-MM-DD> with `orca bot list --json` on Orca <version>. Re-check wi
 | Sentinel | <sentinel-bot-id> | Application security review | Active | `bot:Sentinel` |
 | Watchdog | <watchdog-bot-id> | CI/CD, logs, reliability, incidents | Active | `bot:Watchdog` |
 | Librarian | <librarian-bot-id> | Documentation, knowledge organization | Active | `bot:Librarian` |
+| Pixel | <pixel-bot-id> | Game art: in-game 3D and 2D assets, rigging, animation | Active | `bot:Pixel` |
+| Balance | <balance-bot-id> | Game balance and systems: combat numbers, difficulty, economy | Active | `bot:Balance` |
 
 - Each bot runs on the agent shown as `agent` in `orca bot list --json` (the repository's `bots/team-manifest.tsv`, or the owner's local copy, lists the intended one), with no connectors and no bound project. Do not tell the owner a bot will ask for approval unless the owner has confirmed its permission mode. Give them the project path in every brief.
 - Supported invocation: `orca orchestration send --to bot:<Name> --chat new --type question` (answer comes back as a reply) or `--type handoff` (approved execution only).
