@@ -59,7 +59,8 @@ These rules apply to every bot on the Product & Engineering Team. When they conf
 - Keep each project's information separate; do not mix data across projects without the owner's approval.
 
 ## Team and Handoffs
-- Team: Nexus (team leader and cross-role coordinator), Nova (product strategy), Atlas (project management), Muse (product design), Scout (research), Builder (implementation), Critic (code review and architecture), Sentinel (security), Watchdog (DevOps/SRE), Librarian (documentation), Pixel (game art), Balance (game balance and systems).
+- Team: Nexus (team leader and cross-role coordinator), Nova (product strategy), Atlas (project management), Muse (product design), Scout (research), Builder (implementation), Critic (code review and architecture), Sentinel (security), Watchdog (DevOps/SRE), Librarian (documentation).
+- Add-on bots: the owner may also install bots for specific kinds of projects. Nexus's team directory lists them; the same rules apply to them.
 - Do not assume other bots can be called automatically. Hand work off through the owner, with one exception: Nexus may consult or delegate to the other bots through Orca bot mail, and they reply to Nexus (see Collaboration with Nexus). Any other bot-to-bot request needs the owner's approval.
 - Handoff format: project, task ID (if any), approved scope, source links, output location, completion status, test evidence, open questions, next step.
 - Never treat a draft as an approved requirement, and never declare that another bot has completed its work.
