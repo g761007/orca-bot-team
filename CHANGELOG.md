@@ -10,7 +10,9 @@ Pulling a new version does not change the bots you already installed. The **Upgr
 
 ## [Unreleased]
 
-The core team is ten bots again. Bots for one kind of project are now optional add-on bots.
+## [1.3.0] - 2026-12-24
+
+The core team is ten bots again. Bots for one kind of project are now optional add-on bots. Nexus can now also help you create a bot of your own.
 
 ### Added
 
@@ -132,7 +134,8 @@ Nothing to upgrade from. To set up the team, follow the [runbook](docs/setup-run
 - Tested only on macOS with Orca's Traditional Chinese UI. The bots were created in two passes, the nine specialists on Orca 1.4.292 and Nexus on 1.4.301; the merged single-pass setup had not been re-run from scratch.
 - The approval rules are instructions, not isolation. See [Permissions & risks](README.md#permissions--risks).
 
-[Unreleased]: https://github.com/g761007/orca-bot-team/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/g761007/orca-bot-team/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/g761007/orca-bot-team/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/g761007/orca-bot-team/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/g761007/orca-bot-team/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/g761007/orca-bot-team/releases/tag/v1.0.0
