@@ -44,7 +44,7 @@ body:
       options:
         - I did not get stuck
         - "Prerequisites (default chat permission)"
-        - "1. Create and configure the twelve bots"
+        - "1. Create and configure the ten bots"
         - "2. Deploy SOUL.md"
         - "3. Nexus's initial memory"
         - "4. Start a new Home Chat"

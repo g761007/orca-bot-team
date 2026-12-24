@@ -1,11 +1,11 @@
 # Bot 建立與設定 Runbook
 
-最後驗證版本：Orca 1.4.301（macOS，介面為台灣正體中文），當時驗證的是原本的十個 Bot。Pixel 與 Balance 是之後手動建立加入的，十二個 Bot 的建立流程還沒有從頭跑過。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。建立 Bot、設定與群組都要在 Orca UI 操作；CLI 用來部署檔案與驗證。1.4.301 的側邊欄預設把 Bots 收合成一列頭像，要先按 **Bots** 展開。
+最後驗證版本：Orca 1.4.301（macOS，介面為台灣正體中文），驗證的是編制內的十個 Bot。選裝的編制外 Bot 不在這份 runbook 裡，見 [`add-on-bots.md`](add-on-bots.md)。Orca 的 UI 可能隨版本變動，選單名稱與位置以實際畫面為準。建立 Bot、設定與群組都要在 Orca UI 操作；CLI 用來部署檔案與驗證。1.4.301 的側邊欄預設把 Bots 收合成一列頭像，要先按 **Bots** 展開。
 
 有兩種建立方式：
 
-- [用 Nexus 快速建立](#用-nexus-快速建立)：手動建立 Nexus、執行一個腳本、請 Nexus 安裝團隊、按十一次「建立 Bot」卡片，再照一份短清單完成設定。已在 Orca 1.4.312 用 shell 測試與一個拋棄式 Bot 驗證；還沒有在全新的 Orca 設定檔上完整跑過一次。
-- 手動流程，也就是下面第 1–7 節：建立十二個 Bot 並設定 → 部署 SOUL.md → Nexus 初始記憶 → 開新的 Home Chat → 頭像 → 群組 → 驗證。快速建立的某一步行不通時，也用這個流程補上。
+- [用 Nexus 快速建立](#用-nexus-快速建立)：手動建立 Nexus、執行一個腳本、請 Nexus 安裝團隊、按九次「建立 Bot」卡片，再照一份短清單完成設定。已在 Orca 1.4.312 用 shell 測試與一個拋棄式 Bot 驗證；還沒有在全新的 Orca 設定檔上完整跑過一次。
+- 手動流程，也就是下面第 1–7 節：建立十個 Bot 並設定 → 部署 SOUL.md → Nexus 初始記憶 → 開新的 Home Chat → 頭像 → 群組 → 驗證。快速建立的某一步行不通時，也用這個流程補上。
 
 > **注意：Bot 建立後的預設權限是完整存取權。** Orca 的聊天預設權限是完整存取權，新 Bot 會沿用它（見 [Orca 官方說明](https://orca.dev/docs/bots/security)）。第 1 步建立每個 Bot 之後，要立刻在齒輪改權限，不要停在完整存取權。
 
@@ -17,7 +17,7 @@
 
 ## 權限預設與風險
 
-**權限預設：十二個 Bot 都用「替我核准」（Claude Code 的 auto mode）。**
+**權限預設：十個 Bot 都用「替我核准」（Claude Code 的 auto mode）。**
 
 - **風險**：auto mode 是分類器，不是沙箱。讀取（預設連工作目錄外的檔案也包括在內），以及在對話自己的資料夾裡改檔，都不經審查直接放行；Bot 對話的資料夾就是 `~/.orca/bots/<name>`，包括它的 SOUL.md 和記憶。其他操作才交給分類器，由它擋下判斷有風險的操作，但它不知道哪些 Bot 應該唯讀。所以唯讀角色的「唯讀」只靠 SOUL 規則。Orca 叫醒 Bot 時，還會用 --add-dir 加入幾個額外工作目錄：各 Bot 共用的 agent-session-attachments、該對話的 chat-scratch、該 Bot 的 bot-linked-skills。官方文件說額外目錄的檔案比照原工作目錄的權限規則，所以在 auto mode 下，任何 Bot 都可能不經審查改寫共用附件目錄裡其他對話的附件。Builder 等寫入角色改檔前，工具層不會再詢問你。Bot 會繼承你全域 Claude Code 的 MCP、plugin，以及 shell 裡 `gh`、雲端 CLI、`ssh` 等工具的登入狀態。
 - **適用前提**：這個環境沒有正式環境的憑證；`gh` 沒有登入，或只有唯讀權限；你全域 Claude Code 的 MCP 與 plugin，都不能寫入你在意的帳號或系統（例如訊息、email、雲端、發布）；`ssh` 也連不到重要的主機；只用在非敏感的 repo。有任何一項不符合，就改成請求核准。
@@ -39,9 +39,9 @@
 
 `scripts/team-setup.sh --check` 不寫入任何檔案。它列出每個 Bot 的狀態（`Missing`、`Created`、`Existing-mismatch`：同名但無關的 Bot 或代理程式不同、`Duplicate`）、SOUL.md 是否一致、Nexus 的 skill、記憶與團隊索引狀態，以及可選的唯讀權限檢查（`PASS`、`FAIL` 或 `UNKNOWN`，見第 7 節）。結束代碼 0：完成；1：還有缺漏；3：有 Bot 不是替我核准或請求核准。詳見 [`deploy.md`](deploy.md)。
 
-## 1. 建立十二個 Bot 並設定
+## 1. 建立十個 Bot 並設定
 
-依下表順序建立：先十一位專業 Bot，最後是 Nexus。
+依下表順序建立：先九位專業 Bot，最後是 Nexus。
 
 | 順序 | Bot | 資料夾 | Agent | SOUL 來源 |
 |---|---|---|---|---|
@@ -54,9 +54,7 @@
 | 7 | Sentinel | `sentinel` | Claude Code | `bots/sentinel/SOUL.md` |
 | 8 | Librarian | `librarian` | Claude Code | `bots/librarian/SOUL.md` |
 | 9 | Watchdog | `watchdog` | Claude Code | `bots/watchdog/SOUL.md` |
-| 10 | Pixel | `pixel` | Claude Code | `bots/pixel/SOUL.md` |
-| 11 | Balance | `balance` | Claude Code | `bots/balance/SOUL.md` |
-| 12 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
+| 10 | Nexus | `nexus` | Claude Code | `bots/nexus/SOUL.md` |
 
 每個 Bot：
 
@@ -114,7 +112,7 @@ fi
 
 如果印出 `Not copied: Nexus MEMORY.md differs ...`，先看 `$N/MEMORY.md` 和 `$N/memory/` 的內容：Atlas 的 `MEMORY.md` 被改過時，換一個剛建立、還沒用過的 Bot 比對。
 
-接著填團隊索引。列出十二個 Bot 的名稱與 ID（需要 `jq`；沒有的話直接看 `orca bot list --json` 的輸出）：
+接著填團隊索引。列出十個 Bot 的名稱與 ID（需要 `jq`；沒有的話直接看 `orca bot list --json` 的輸出）：
 
 ```sh
 orca bot list --json | jq -r '.result.bots[] | "\(.name)\t\(.id)"'
@@ -148,7 +146,7 @@ Nexus 要等第 3 步的初始記憶與團隊索引都填好之後再開。
 
 ## 6. 群組
 
-**+** → **建立群組** → 名稱 `Product & Engineering Team`，勾選全部十二個 Bot → **建立**。群組設定只有成員管理；之後要調整成員：打開群組 → 右上角齒輪（**群組設定…**）→ **管理成員** → 勾選或取消 → **儲存**。
+**+** → **建立群組** → 名稱 `Product & Engineering Team`，勾選全部十個 Bot → **建立**。群組設定只有成員管理；之後要調整成員：打開群組 → 右上角齒輪（**群組設定…**）→ **管理成員** → 勾選或取消 → **儲存**。
 
 沒有修改群組的 CLI。要用指令確認，只能以唯讀模式查詢 Orca 的資料庫，不要用可寫模式打開正在使用中的資料庫：
 

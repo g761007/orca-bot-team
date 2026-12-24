@@ -17,5 +17,8 @@ Critic	critic	claude	-	-	off
 Sentinel	sentinel	claude	-	-	off
 Librarian	librarian	claude	-	-	off
 Watchdog	watchdog	claude	-	-	off
-Pixel	pixel	claude	-	-	off
-Balance	balance	claude	-	-	off
+# Add-on bots: for one kind of project, not installed by default. To install one,
+# copy this file to bots/team-manifest.local.tsv and remove the leading # from its
+# row in the copy (docs/add-on-bots.md).
+#Pixel	pixel	claude	-	-	off
+#Balance	balance	claude	-	-	off
