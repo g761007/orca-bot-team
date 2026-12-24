@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploy bots/<name>/SOUL.md from this repo to ~/.orca/bots/<name>/SOUL.md.
+# Deploy bots/<name>/SOUL.md from this repo to ~/.orca/bots/<name>/SOUL.md. For your
+# own bots the source is custom-bots/<name>/SOUL.md (scripts/custom-bot.sh).
 #
 # For each bot: skip it if Orca has not created it yet or if its folder or
 # SOUL.md is a symlink, show the diff, ask for confirmation, back up the
@@ -16,6 +17,7 @@ set -euo pipefail
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
 BOTS_DIR="$HOME/.orca/bots"
+. "$REPO_ROOT/scripts/soul-lib.sh"
 
 # The bot folders come from the team manifest (column 2), the local copy first.
 if [ -f "$REPO_ROOT/bots/team-manifest.local.tsv" ]; then
@@ -40,7 +42,8 @@ usage() {
   cat <<EOF
 Usage: scripts/deploy.sh [--dry-run] (--all | <bot>...)
 
-Deploy bots/<bot>/SOUL.md to $BOTS_DIR/<bot>/SOUL.md.
+Deploy bots/<bot>/SOUL.md, or custom-bots/<bot>/SOUL.md for your own bots, to
+$BOTS_DIR/<bot>/SOUL.md.
 
   --all       Deploy every bot in ${MANIFEST#"$REPO_ROOT"/}: $ALL_BOTS
   --dry-run   Show what would change; write nothing
@@ -61,7 +64,8 @@ add_bot() {
   esac
 }
 
-# Print the first "# " heading and the first non-empty, non-heading line after it.
+# Print the first "# " heading and the first non-empty, non-heading line after it
+# ($1 is a file, or - for stdin).
 title_and_summary() {
   awk '
     !title && /^# / { title = $0; next }
@@ -99,7 +103,8 @@ timestamp="$(date +%Y%m%d-%H%M%S)"
 deployed=0 unchanged=0 skipped=0 declined=0
 
 for bot in $bots; do
-  src="$REPO_ROOT/bots/$bot/SOUL.md"
+  rel="$(soul_dir "$bot")"
+  src="$REPO_ROOT/$rel/SOUL.md"
   dir="$BOTS_DIR/$bot"
   dest="$dir/SOUL.md"
   echo "== $bot"
@@ -130,23 +135,35 @@ for bot in $bots; do
   fi
   if ! grep -q '^## Never' "$dest"; then
     echo "   Skipped: $dest has no '## Never' section. Either Orca has not finished writing it, or it was removed by hand."
-    echo "   Check the file. If you removed the section on purpose, back up the file and copy bots/$bot/SOUL.md by hand."
+    echo "   Check the file. If you removed the section on purpose, back up the file and copy $rel/SOUL.md by hand."
     skipped=$((skipped + 1))
     continue
   fi
-  if cmp -s "$src" "$dest"; then
+  # Read the source once. The checks, the diff and the write below all use this copy,
+  # so what is written is what was shown even if the file changes in between.
+  text="$(read_pinned "$REPO_ROOT" "$rel" SOUL.md)" || { echo "Error: cannot read $src, or it or its folder is a symlink." >&2; exit 1; }
+  text="${text%x}"
+  if [ "$rel" != "bots/$bot" ]; then
+    bad="$(printf '%s' "$text" | unsafe_text)" || bad="unknown (jq is required for this check)"
+    if [ -n "$bad" ]; then
+      echo "   Skipped: $rel/SOUL.md contains characters that can hide or disguise text:" $bad
+      skipped=$((skipped + 1))
+      continue
+    fi
+  fi
+  if printf '%s' "$text" | cmp -s - "$dest"; then
     echo "   Already up to date."
     unchanged=$((unchanged + 1))
     continue
   fi
 
-  diff -u "$dest" "$src" || true
+  { diff -a -u -L "$dest" -L "$src" "$dest" <(printf '%s' "$text") || true; } | visible
 
   mismatch=0
-  if [ "$(title_and_summary "$dest")" != "$(title_and_summary "$src")" ]; then
+  if [ "$(title_and_summary "$dest")" != "$(printf '%s' "$text" | title_and_summary -)" ]; then
     mismatch=1
     echo
-    echo "   !!! WARNING: the title or purpose summary of $dest differs from bots/$bot/SOUL.md."
+    echo "   !!! WARNING: the title or purpose summary of $dest differs from $rel/SOUL.md."
     echo "   !!! It may belong to a different bot that happens to use the folder name '$bot'."
     echo "   !!! Read the diff above before replacing it."
   fi
@@ -187,14 +204,14 @@ for bot in $bots; do
   # rename it over SOUL.md so Orca never reads a half-written file.
   tmp="$(mktemp "$dir/.SOUL.md.XXXXXX")"
   cp -p "$dest" "$tmp"
-  cat "$src" > "$tmp"
+  printf '%s' "$text" > "$tmp"
   mv -f "$tmp" "$dest"
   tmp=""
-  if cmp -s "$src" "$dest"; then
+  if printf '%s' "$text" | cmp -s - "$dest"; then
     echo "   Deployed. Previous version: $backup"
     deployed=$((deployed + 1))
   else
-    echo "   Error: $dest does not match $src after writing. Previous version: $backup" >&2
+    echo "   Error: $dest does not match the text shown above after writing. Previous version: $backup" >&2
     exit 1
   fi
 done
