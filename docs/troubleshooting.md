@@ -19,8 +19,13 @@
 - **從 Nexus 執行 `orca bot new-chat --bot <Name>` 被拒絕**：Orca 只允許 Bot 自己的 Home Chat 開新的 Home Chat。到那個 Bot 的 Home Chat 請它開新的（runbook 第 4 節）。
 - **`orca bot look-around set --bot <Name>` 被拒絕**：在 Orca 1.4.312 從 Nexus 的對話執行是可以的；被拒絕時改在 Bot 的齒輪 → 排程 → 四處檢視關閉。
 - **`scripts/custom-bot.sh` 說草稿含有可能隱藏文字的字元**：訊息會列出字元的代碼，例如 `U+001B`（終端機跳脫序列）或 `U+200B`（看不見的空格）。請 Nexus 用純文字重寫，核准後再執行。emoji 常附帶看不見的 `U+FE0F`，也會被拒絕。
-- **`scripts/custom-bot.sh` 說共通規範不同**：草稿裡的 `# Shared Operating Rules` 要和 repo 的 `bots/shared-operating-rules.md` 逐字相同。剛更新過 repo 的話，先執行 `scripts/team-setup.sh` 更新 Nexus 的 skill，再請 Nexus 重寫草稿。
+- **`scripts/custom-bot.sh` 說共通規範或 `# Collaboration with Nexus` 不同**：草稿裡的 `# Shared Operating Rules`、`## Never` 的第一條，以及 `# Collaboration with Nexus` 的第一段，都要和 repo 逐字相同。剛更新過 repo 的話，先執行 `scripts/team-setup.sh` 更新 Nexus 的 skill，再請 Nexus 重寫草稿。
 - **`scripts/custom-bot.sh` 說 Orca 還沒有這個 Bot**：先在 Nexus 的對話按下「建立 Bot」。按下前改過卡片上的名稱時，請 Nexus 用新名稱重做草稿。
+- **腳本說 `<name> is a core bot`，但 `custom-bots/<name>` 存在**：自訂 Bot 不能取代編制內 Bot，所以腳本處理到它就停下來，兩份都不用；Orca 裡的這個 Bot 沒有改變。
+  - 不是你建立的：不要相信它。讀過內容之後刪掉 `custom-bots/<name>/`，並查清楚是什麼程式寫進去的。
+  - 是你的 Bot，而更新後的 repo 新增了同名的編制內 Bot：把 `custom-bots/<name>/` 移到 repo 外，從 `bots/team-manifest.local.tsv` 刪掉它的那一列，再請 Nexus 用另一個名稱重新建立。舊的 Bot 在你刪除之前仍可使用。
+- **`scripts/custom-bot.sh` 說 `custom-bots/.gitignore` 必須忽略所有檔案**：這個檔案要是一般檔案，有一行只寫 `*`，而且沒有 `!` 開頭的行。改好，或刪掉後再執行一次，腳本會重新建立。
+- **`scripts/custom-bot.sh` 說 `git failed`**：在 repo 裡執行 `git status`，照它的訊息處理（例如資料夾屬於另一個使用者）。確認 git 會忽略你的 Bot 之前，腳本不會寫入。
 
 ## 檢查目前的設定
 

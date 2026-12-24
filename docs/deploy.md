@@ -19,7 +19,8 @@
 
 - 確認 `~/.orca/bots/<name>/` 已存在，而且 SOUL.md 含 `## Never`；否則略過並提示。沒有 `## Never` 可能是 Orca 還沒寫好，也可能是你自己刪掉了；刻意刪掉的話，請自行備份後手動複製。
 - Bot 資料夾或 SOUL.md 是 symlink 時略過，不會寫到連結指向的地方。
-- 顯示 diff，你輸入 `y` 才寫入；內容相同就不動。既有 SOUL.md 的標題或用途摘要和 repo 不同時（可能是同名但無關的 Bot），會顯示醒目警告，要輸入 Bot 名稱（例如 `nova`）才寫入。
+- 顯示 diff，你輸入 `y` 才寫入；內容相同就不動。既有 SOUL.md 的標題或用途摘要和 repo 不同時（可能是同名但無關的 Bot），會顯示醒目警告，要輸入 Bot 名稱（例如 `nova`）才寫入。自訂 Bot 和 repo 附的編制外 Bot 同名時也一樣。無法顯示 diff 時停下來，不詢問。
+- 要部署的編制內 Bot（`bots/team-manifest.tsv` 裡啟用的）在 `custom-bots/` 有同名資料夾時，在問第一個問題之前就停下來，兩份都不部署。處理方式見[疑難排解](troubleshooting.md)。
 - 寫入前把原本的 SOUL.md 備份成同資料夾的 `SOUL.md.bak-<時間戳>`；同名備份已存在時加上序號，不會覆蓋。要還原時，把備份複製回 `SOUL.md`。
 - 先寫到同資料夾的暫存檔再改名，Orca 不會讀到寫一半的檔案。
 - 來源檔案只讀一次，顯示和寫入用同一份內容。diff 裡的控制字元會顯示成 `?`；自訂 Bot 的 SOUL 含有可能隱藏文字的字元時，直接略過不部署。
@@ -54,7 +55,7 @@ scripts/team-setup.sh --commands  # 列出 Nexus 的 install-team skill 要執�
 
 ## `scripts/custom-bot.sh`
 
-安裝 Nexus 起草的[自訂 Bot](add-on-bots.md#自訂-bot)。只會執行 `orca bot list --json`，不會建立 Bot。
+安裝 Nexus 起草的[自訂 Bot](add-on-bots.md#自訂-bot)。只會執行 `orca bot list --json`，不會建立 Bot。寫入 `custom-bots/<folder>/SOUL.md`、`custom-bots/.gitignore`（第一次）和 `bots/team-manifest.local.tsv`。
 
 ```sh
 scripts/custom-bot.sh <folder>             # 顯示草稿，輸入 y 才寫入，再執行 deploy.sh

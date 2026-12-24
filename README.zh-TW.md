@@ -77,7 +77,7 @@ flowchart TD
 
 安裝方式，以及怎麼加入新的編制外 Bot，見 [docs/add-on-bots.md](docs/add-on-bots.md)。Pixel 與 Balance 是手動建立的；透過 manifest 安裝只用 shell 測試驗證過，兩項行為測試也還沒有執行。
 
-**想要自己的 Bot**：跟 Nexus 說「我想要一個做 X 的 Bot」。它會先看現有的 Bot 能不能做，再問你幾個問題、寫出 SOUL 草稿；你核准內容之後，它才送出一張「建立 Bot」卡片。接著你在終端機執行 `scripts/custom-bot.sh`，它會顯示整份草稿，等你輸入 `y` 才寫入。你的 Bot 放在 `custom-bots/`，git 不會追蹤。做法見[自訂 Bot](docs/add-on-bots.md#自訂-bot)。檔案步驟用 shell 測試驗證過；整個流程還沒有用真正的卡片從頭到尾跑過。
+**想要自己的 Bot**：跟 Nexus 說「我想要一個做 X 的 Bot」。它會先看現有的 Bot 能不能做，再問你幾個問題、寫出 SOUL 草稿；你核准內容之後，它才送出一張「建立 Bot」卡片。接著你在終端機執行 `scripts/custom-bot.sh`，它會顯示整份草稿，等你輸入 `y` 才寫入。用途那一行在你按下卡片時就生效，請先看過。你的 Bot 放在 `custom-bots/`，git 不會追蹤，也不能取代編制內的 Bot。做法見[自訂 Bot](docs/add-on-bots.md#自訂-bot)。檔案步驟用 shell 測試驗證過；整個流程還沒有用真正的卡片從頭到尾跑過。
 
 ## 實際案例：讓 App 進入 Alpha
 

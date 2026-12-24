@@ -77,7 +77,7 @@ Optional bots, each made for one kind of project. They are not part of the ten a
 
 To install one or add your own: [docs/add-on-bots.md](docs/add-on-bots.md) (Traditional Chinese) or the [condensed English steps](docs/setup-runbook.en.md#add-on-bots). Pixel and Balance were created by hand. Installing them through the manifest is covered by shell tests only, and their two behavior checks have not been run.
 
-**A bot of your own:** tell Nexus "I want a bot that does X". It checks whether an existing bot already covers that, asks a few questions, drafts the bot's SOUL file and, after you approve the text, offers one Create bot card. You then run `scripts/custom-bot.sh` in a terminal; it shows the whole draft and writes only after you type `y`. Your bots stay in `custom-bots/`, which git ignores. Details: [Custom bots](docs/setup-runbook.en.md#custom-bots). The file steps are covered by shell tests; the whole flow has not been run end to end with a real card.
+**A bot of your own:** tell Nexus "I want a bot that does X". It checks whether an existing bot already covers that, asks a few questions, drafts the bot's SOUL file and, after you approve the text, offers one Create bot card. You then run `scripts/custom-bot.sh` in a terminal; it shows the whole draft and writes only after you type `y`. The bot's one-line purpose takes effect as soon as you press the card, so check that line first. Your bots stay in `custom-bots/`, which git ignores, and can never replace a core bot. Details: [Custom bots](docs/setup-runbook.en.md#custom-bots). The file steps are covered by shell tests; the whole flow has not been run end to end with a real card.
 
 ## Real example: getting an app ready for Alpha
 

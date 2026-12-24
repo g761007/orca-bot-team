@@ -67,15 +67,15 @@
 1. **跟 Nexus 說你要什麼**：在 Nexus 的 Home Chat 或你自己開的 Nexus 對話，親自輸入例如「我想要一個幫我寫版本說明的 Bot」。Nexus 只採用你在那裡親自輸入的訊息，包括每一次回答和核准。
 2. **先看有沒有現成的**：已安裝的 Bot 或 repo 附的編制外 Bot 已經能做的話，Nexus 會直接說，並建議用現成的。
 3. **回答幾個問題**：做什麼、交回什麼、能不能改東西、可以寫在哪裡、不能做什麼、和最接近的 Bot 怎麼分工、名稱。沒有特別說的話，預設是只讀取和回報。
-4. **核准草稿**：Nexus 把草稿存在自己的資料夾（`~/.orca/bots/nexus/drafts/<folder>/SOUL.md`），顯示全文，等你核准。
-5. **按一次「建立 Bot」**：卡片上的名稱和用途不要改。新 Bot 建立時是**完整存取權**，它的第一個 Home Chat 改完設定後也仍然是：立刻在齒輪設定權限、關閉四處檢視、把記憶維護改成每週，先不要交代工作。完成後告訴 Nexus「done」，再回答它的權限確認。
+4. **核准草稿**：Nexus 把草稿存在自己的資料夾（`~/.orca/bots/nexus/drafts/<folder>/SOUL.md`），顯示全文，等你核准。它會把第 3 行（用途）另外列出來：**這一行在你按下「建立 Bot」時就生效**，比終端機那一步早，而且新 Bot 的第一輪對話是完整存取權。它只該說明這個 Bot 是什麼、做什麼，最多 400 個字元；裡面有指示、指令、網址或路徑時，不要核准。
+5. **按一次「建立 Bot」**：按之前，先比對卡片上的用途和你核准的那一行；不一樣就不要按，告訴 Nexus。卡片上的名稱和用途不要改。新 Bot 建立時是**完整存取權**，它的第一個 Home Chat 改完設定後也仍然是：立刻在齒輪設定權限、關閉四處檢視、把記憶維護改成每週，先不要交代工作。完成後告訴 Nexus「done」，再回答它的權限確認。
 6. **在終端機安裝**：
 
    ```sh
    scripts/custom-bot.sh <folder>
    ```
 
-   它顯示整份草稿和 manifest 要加的一列，你輸入 `y` 才寫入；接著 `scripts/deploy.sh` 顯示 Bot 目前的 SOUL 會怎麼變，再問一次。**草稿是 Bot 寫的，會變成新 Bot 的指令，請整份讀過再按 `y`。**
+   它顯示整份草稿和 manifest 要加的一列，你輸入 `y` 才寫入；接著 `scripts/deploy.sh` 顯示 Bot 目前的 SOUL 會怎麼變，再問一次。**草稿是 Bot 寫的，會變成新 Bot 的指令，請整份讀過再按 `y`。** 第一次執行時，它也會建立 `custom-bots/.gitignore`。
 7. **開新的 Home Chat**，確認盾牌圖示，再告訴 Nexus「done」。Nexus 會把新 Bot 加進自己的團隊索引，給你兩三個行為測試，並列出剩下要手動做的事（頭像、群組）。
 
 ### 檔案放在哪裡
@@ -83,13 +83,17 @@
 | 檔案 | 內容 | git |
 |---|---|---|
 | `custom-bots/<folder>/SOUL.md` | 你核准的內容，`deploy.sh` 從這裡部署 | 忽略 |
+| `custom-bots/.gitignore` | 只有一行 `*`。切到還沒有 `custom-bots/` 忽略規則的分支時，你的 Bot 也不會被 commit | 忽略 |
 | `bots/team-manifest.local.tsv` | 本機 manifest，多一列你的 Bot。原本沒有的話，會先複製 `bots/team-manifest.tsv` | 忽略 |
 
-- `scripts/deploy.sh --all` 和 `scripts/team-setup.sh --check` 都包含你的 Bot。
-- `git pull` 不會動到這兩個檔案。日後 repo 出現同名資料夾的 Bot 時，仍以 `custom-bots/` 裡你的那一份為準。
+- `scripts/deploy.sh --all` 和 `scripts/team-setup.sh --check` 都包含你的 Bot。`--check` 會在來自 `custom-bots/` 的 Bot 後面標出來源。
+- `git pull` 不會動到這些檔案。
+- 日後 repo 出現同名的**編制外 Bot** 時，仍以你的那一份為準，但 `scripts/deploy.sh` 會先警告，要輸入 Bot 名稱才寫入。
+- **編制內 Bot**（`bots/team-manifest.tsv` 裡啟用的）不能用 `custom-bots/` 取代。`custom-bots/` 裡有同名資料夾時，腳本處理到這個 Bot 就停下來，兩份都不用。日後的版本新增了和你的 Bot 同名的編制內 Bot 時也一樣，處理方式見[疑難排解](troubleshooting.md)。
 - 有了本機 manifest 之後，腳本只讀這份。repo 的 manifest 之後有新的列時，要自己加進來。
-- git 不追蹤，所以沒有備份；重要的話請自己備份 `custom-bots/`。
-- 腳本寫入前會用 `git check-ignore` 確認這兩個檔案真的被忽略，沒有的話就不寫入。
+- git 不追蹤，所以沒有備份；重要的話請自己備份 `custom-bots/`。`git clean -fdx` 會刪掉 `custom-bots/` 和本機 manifest。
+- **不要把密碼、金鑰、token、個人資料或私人專案名稱寫進 SOUL**。SOUL 是一般文字檔，內容也會送給代理程式使用的模型。
+- 腳本寫入前會用 `git check-ignore` 確認 SOUL 和本機 manifest 真的被忽略；沒有被忽略，或 git 本身執行失敗，就不寫入。已經有 `custom-bots/.gitignore` 時不會改它，但它必須能忽略所有檔案，否則停下來。
 
 ### 腳本怎麼處理草稿
 
@@ -98,15 +102,18 @@
 - 資料夾名稱只能用 `a-z`、`0-9` 和 `-`，而且不能是 repo 已有的 Bot。
 - 草稿、它上層的任何資料夾，或要寫入的位置是 symlink 時，拒絕執行。
 - 含有控制字元、終端機跳脫序列、看不見的字元、改變文字方向的字元，或無效的 UTF-8 時，拒絕執行。emoji 也可能因此被拒絕。
-- 共通規範必須和 repo 逐字相同，`## Never` 必須是最後一節。
-- 草稿只讀一次，檢查、顯示和寫入都用同一份內容。你在讀的時候檔案被改掉，也不會影響寫入的內容。
+- 用途（第 3 行）最多 400 個字元。
+- 共通規範、`## Never` 的第一條，以及 `# Collaboration with Nexus` 的第一段，必須和 repo 逐字相同。`## Never` 必須是最後一節，裡面每一行都以 `- ` 開頭。
+- 草稿只讀一次，檢查、顯示和寫入都用同一份內容。你在讀的時候檔案被改掉，也不會影響寫入的內容；要被取代的檔案或 manifest 在這段時間有變動時，腳本會停下來。
+- 無法顯示差異時（例如 `diff` 執行失敗），不會詢問，也不會寫入。
 - 不執行草稿裡的任何內容，也不會替你建立 Bot。
 
 擋不了的事：腳本不會判斷草稿的內容好不好，形狀相近的字母（例如不同語言的 a）也分不出來。請自己讀過。
 
 ### 之後要修改或移除
 
-- **修改**：請 Nexus 改草稿，核准後再執行一次 `scripts/custom-bot.sh <folder>`，不需要新的卡片。改完開新的 Home Chat。
+- **修改**：請 Nexus 改草稿，核准後再執行一次 `scripts/custom-bot.sh <folder>`，不需要新的卡片。改完開新的 Home Chat。改了用途那一行或名稱的大小寫時，`scripts/deploy.sh` 會警告，要輸入資料夾名稱才寫入。
+- **改名**：換成不同的名稱就是新的 Bot，從頭走一次流程，再移除舊的。
 - **移除**：在 Orca 刪除 Bot，刪掉 `bots/team-manifest.local.tsv` 裡它的那一列和 `custom-bots/<folder>/`，再請 Nexus 從團隊索引拿掉。
 - **分享給別人**：確認沒有私人資料之後，照下一節把它加進 repo。
 
