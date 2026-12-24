@@ -26,7 +26,7 @@ check() { if eval "$1"; then ok; else not_ok "$2"; fi; }
 contains() { case "$1" in *"$2"*) return 0 ;; *) return 1 ;; esac; }
 count_of() { printf '%s\n' "$1" | grep -c -- "$2" || true; }
 
-# Every bot in the shipped manifest: Name folder.
+# Every bot in the shipped manifest: Name folder. Add-on bots are commented out there.
 TEAM="Nexus nexus
 Nova nova
 Atlas atlas
@@ -36,9 +36,7 @@ Builder builder
 Critic critic
 Sentinel sentinel
 Librarian librarian
-Watchdog watchdog
-Pixel pixel
-Balance balance"
+Watchdog watchdog"
 
 new_case() {
   current="$1"
@@ -128,9 +126,9 @@ check 'contains "$out" "waiting for another team bot"' "memory waits for a refer
 check '[ "$(tree_sum)" = "$before" ]' "--check wrote nothing"
 run --commands
 check '[ "$rc" -eq 0 ]' "--commands exits 0"
-check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 11 ]' "eleven cards, none for Nexus"
+check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 9 ]' "nine cards, none for Nexus"
 check '! contains "$out" "--name '"'"'Nexus'"'"'"' "no card for an existing bot"
-check '[ "$(count_of "$out" "--agent '"'"'claude'"'"'")" -eq 11 ]' "every card passes --agent explicitly"
+check '[ "$(count_of "$out" "--agent '"'"'claude'"'"'")" -eq 9 ]' "every card passes --agent explicitly"
 check 'contains "$out" "--name '"'"'Nova'"'"' --purpose '"'"'$(purpose nova)'"'"'"' "card purpose is the SOUL summary line"
 check '! contains "$out" "--model"' "no --model when the manifest leaves it blank"
 check '[ "$(count_of "$out" "^orca bot look-around set")" -eq 1 ]' "settings only for existing bots"
@@ -167,7 +165,7 @@ check '[ "$(tree_sum)" = "$before" ]' "--check wrote nothing"
 run_answering n
 check '[ "$(tree_sum)" = "$before" ]' "answering n writes nothing"
 run_answering y
-check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 12 ]' "first run deploys twelve SOUL files"
+check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 10 ]' "first run deploys ten SOUL files"
 check 'contains "$out" "Copied the Nexus initial memory."' "first run copies the initial memory"
 check 'contains "$out" "   Filled."' "first run fills the team directory"
 check '! grep -q "<[a-z]*-bot-id>\|<YYYY-MM-DD>\|<version>" "$BOTS/nexus/memory/team-directory.md"' "no placeholders left"
@@ -182,13 +180,13 @@ check '[ "$rc" -eq 0 ]' "status is complete after the first run (got $rc)"
 after_first="$(tree_sum)"
 run_answering y
 check '[ "$(tree_sum)" = "$after_first" ]' "second run writes nothing"
-check '[ "$(count_of "$out" "Already up to date.")" -eq 12 ]' "second run: every SOUL up to date"
+check '[ "$(count_of "$out" "Already up to date.")" -eq 10 ]' "second run: every SOUL up to date"
 check '! contains "$out" "[y/N]"' "second run asks nothing"
 run --check
 check '[ "$rc" -eq 0 ]' "--check exits 0 when complete"
 run --commands
 check '! contains "$out" "orca bot create"' "complete team: no cards"
-check '[ "$(count_of "$out" "^orca bot look-around set --bot .* --off --json$")" -eq 12 ]' "Look around off for all twelve"
+check '[ "$(count_of "$out" "^orca bot look-around set --bot .* --off --json$")" -eq 10 ]' "Look around off for all ten"
 check 'only_read_commands' "only orca bot list and orca --version were called"
 
 new_case placeholders
@@ -265,9 +263,51 @@ check '[ "$rc" -eq 2 ] && contains "$out" "expected 6 tab-separated fields"' "ma
 new_case deploy-manifest
 make_team
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run --all 2>&1)"
-check '[ "$(count_of "$out" "^== ")" -eq 12 ]' "deploy.sh --all covers the twelve manifest bots"
+check '[ "$(count_of "$out" "^== ")" -eq 10 ]' "deploy.sh --all covers the ten manifest bots"
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run unknownbot 2>&1)"
 check 'contains "$out" "Unknown bot: unknownbot"' "deploy.sh rejects a bot outside the manifest"
+
+# Add-on bots (docs/add-on-bots.md): commented out in the shipped manifest, enabled
+# by removing the leading # in a local copy.
+new_case add-on-bots
+make_team
+run_answering y
+check '! contains "$out" "== pixel" && ! contains "$out" "== balance"' "add-on bots are not deployed by default"
+run --check
+check '[ "$rc" -eq 0 ] && ! contains "$out" "Pixel" && ! contains "$out" "Balance"' "the default setup is complete without add-on bots (got $rc)"
+check '! grep -q "Pixel\|Balance" "$BOTS/nexus/memory/team-directory.md"' "no add-on rows in the default team directory"
+out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run pixel 2>&1)"; rc=$?
+check '[ "$rc" -eq 2 ] && contains "$out" "Unknown bot: pixel"' "deploy.sh refuses an add-on bot that is not enabled (got $rc)"
+sed -e 's/^#Pixel	/Pixel	/' -e 's/^#Balance	/Balance	/' "$REPO/bots/team-manifest.tsv" > "$REPO/bots/team-manifest.local.tsv"
+run --check
+check '[ "$rc" -eq 1 ] && contains "$out" "Pixel      Missing" && contains "$out" "Balance    Missing"' "enabled add-on bots are reported missing (got $rc)"
+run --commands
+check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 2 ]' "cards only for the two add-on bots"
+# Pixel's summary has an apostrophe, which --commands prints as '\'' inside single quotes.
+pixel_purpose="$(purpose pixel | sed "s/'/'\\\\''/g")"
+expected="--name 'Pixel' --purpose '$pixel_purpose' --agent 'claude' --json"
+check 'contains "$out" "$expected"' "card for Pixel with its SOUL summary, quoted"
+check 'contains "$out" "--name '"'"'Balance'"'"' --purpose '"'"'$(purpose balance)'"'"' --agent '"'"'claude'"'"' --json"' "card for Balance with its SOUL summary"
+make_bot Pixel pixel
+make_bot Balance balance
+run_answering y
+check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 2 ]' "only the two add-on SOUL files are deployed"
+check 'cmp -s "$REPO/bots/pixel/SOUL.md" "$BOTS/pixel/SOUL.md" && cmp -s "$REPO/bots/balance/SOUL.md" "$BOTS/balance/SOUL.md"' "add-on SOUL files match the repo"
+# The two rows in docs/add-on-bots.md are pasted by hand; the script fills their IDs.
+grep -h '^| \(Pixel\|Balance\) | <' "$SRC_ROOT/docs/add-on-bots.md" > "$CASE/rows"
+check '[ "$(wc -l < "$CASE/rows")" -eq 2 ]' "the doc has a directory row for each add-on bot"
+awk -v rows="$CASE/rows" '{ print } /^\| Librarian / { while ((getline line < rows) > 0) print line }' \
+  "$BOTS/nexus/memory/team-directory.md" > "$CASE/directory" && cp "$CASE/directory" "$BOTS/nexus/memory/team-directory.md"
+run --check
+check 'contains "$out" "ready to fill (2 placeholders)"' "pasted rows wait for their IDs"
+run_answering y
+for name in Pixel Balance; do
+  check 'grep -q "^| $name | $(id_of "$name") |" "$BOTS/nexus/memory/team-directory.md"' "directory holds the bot ID of $name"
+done
+run --check
+check '[ "$rc" -eq 0 ]' "complete with the add-on bots enabled (got $rc)"
+check '[ "$(count_of "$out" "Created .*up to date")" -eq 12 ]' "--check covers the ten bots and both add-on bots"
+check 'only_read_commands' "only orca bot list and orca --version were called"
 
 # Permission check (Slice 0, U8): Orca 1.4.312 schema, simulated.
 new_case permission
@@ -285,7 +325,7 @@ all_auto="${all_auto%,}]"
 bots_record "$all_auto"
 before="$(tree_sum)"
 run --check
-check 'contains "$out" ": PASS (12 bot(s) are auto or ask)"' "all auto: PASS"
+check 'contains "$out" ": PASS (10 bot(s) are auto or ask)"' "all auto: PASS"
 check '[ "$rc" -eq 0 ]' "PASS and complete: exit 0"
 check '[ "$(tree_sum)" = "$before" ]' "the permission check writes nothing"
 
