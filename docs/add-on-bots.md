@@ -1,6 +1,6 @@
 # 編制外 Bot
 
-編制外 Bot（add-on bots）是選裝的 Bot，每個只為某一類專案設計。這份說明什麼算編制外、目前有哪些、怎麼安裝，以及怎麼把新的加進這個 repo。
+編制外 Bot（add-on bots）是選裝的 Bot，每個只為某一類專案設計。這份說明什麼算編制外、目前有哪些、怎麼安裝、怎麼請 Nexus 幫你做一個自己的，以及怎麼把新的加進這個 repo。
 
 ## 正式編制和編制外
 
@@ -55,6 +55,60 @@
 ```
 
 只貼你有安裝的。`bot:` 後面是 Bot 在 Orca 裡的名稱。
+
+## 自訂 Bot
+
+現有的 Bot 都不合用時，可以請 Nexus 幫你設計一個。自訂 Bot 也是編制外 Bot：遵守同一份共通規範，由 Nexus 協調，只留在你自己的電腦上。
+
+**驗證到哪裡**：腳本用 shell 測試驗證過（假的 `HOME` 和 `orca` stub）。整個流程，包括 Nexus 照 skill 提問、送出真正的卡片、按下之後安裝，還沒有從頭到尾跑過。
+
+先決條件：Nexus 已經裝好 `create-bot` skill。執行 `scripts/team-setup.sh`，在它的 diff 之後輸入 `y`，再替 Nexus 開新的 Home Chat。
+
+1. **跟 Nexus 說你要什麼**：在 Nexus 的 Home Chat 或你自己開的 Nexus 對話，親自輸入例如「我想要一個幫我寫版本說明的 Bot」。Nexus 只採用你在那裡親自輸入的訊息，包括每一次回答和核准。
+2. **先看有沒有現成的**：已安裝的 Bot 或 repo 附的編制外 Bot 已經能做的話，Nexus 會直接說，並建議用現成的。
+3. **回答幾個問題**：做什麼、交回什麼、能不能改東西、可以寫在哪裡、不能做什麼、和最接近的 Bot 怎麼分工、名稱。沒有特別說的話，預設是只讀取和回報。
+4. **核准草稿**：Nexus 把草稿存在自己的資料夾（`~/.orca/bots/nexus/drafts/<folder>/SOUL.md`），顯示全文，等你核准。
+5. **按一次「建立 Bot」**：卡片上的名稱和用途不要改。新 Bot 建立時是**完整存取權**，它的第一個 Home Chat 改完設定後也仍然是：立刻在齒輪設定權限、關閉四處檢視、把記憶維護改成每週，先不要交代工作。完成後告訴 Nexus「done」，再回答它的權限確認。
+6. **在終端機安裝**：
+
+   ```sh
+   scripts/custom-bot.sh <folder>
+   ```
+
+   它顯示整份草稿和 manifest 要加的一列，你輸入 `y` 才寫入；接著 `scripts/deploy.sh` 顯示 Bot 目前的 SOUL 會怎麼變，再問一次。**草稿是 Bot 寫的，會變成新 Bot 的指令，請整份讀過再按 `y`。**
+7. **開新的 Home Chat**，確認盾牌圖示，再告訴 Nexus「done」。Nexus 會把新 Bot 加進自己的團隊索引，給你兩三個行為測試，並列出剩下要手動做的事（頭像、群組）。
+
+### 檔案放在哪裡
+
+| 檔案 | 內容 | git |
+|---|---|---|
+| `custom-bots/<folder>/SOUL.md` | 你核准的內容，`deploy.sh` 從這裡部署 | 忽略 |
+| `bots/team-manifest.local.tsv` | 本機 manifest，多一列你的 Bot。原本沒有的話，會先複製 `bots/team-manifest.tsv` | 忽略 |
+
+- `scripts/deploy.sh --all` 和 `scripts/team-setup.sh --check` 都包含你的 Bot。
+- `git pull` 不會動到這兩個檔案。日後 repo 出現同名資料夾的 Bot 時，仍以 `custom-bots/` 裡你的那一份為準。
+- 有了本機 manifest 之後，腳本只讀這份。repo 的 manifest 之後有新的列時，要自己加進來。
+- git 不追蹤，所以沒有備份；重要的話請自己備份 `custom-bots/`。
+- 腳本寫入前會用 `git check-ignore` 確認這兩個檔案真的被忽略，沒有的話就不寫入。
+
+### 腳本怎麼處理草稿
+
+草稿由 Bot 寫成，所以當成不可信的輸入：
+
+- 資料夾名稱只能用 `a-z`、`0-9` 和 `-`，而且不能是 repo 已有的 Bot。
+- 草稿、它上層的任何資料夾，或要寫入的位置是 symlink 時，拒絕執行。
+- 含有控制字元、終端機跳脫序列、看不見的字元、改變文字方向的字元，或無效的 UTF-8 時，拒絕執行。emoji 也可能因此被拒絕。
+- 共通規範必須和 repo 逐字相同，`## Never` 必須是最後一節。
+- 草稿只讀一次，檢查、顯示和寫入都用同一份內容。你在讀的時候檔案被改掉，也不會影響寫入的內容。
+- 不執行草稿裡的任何內容，也不會替你建立 Bot。
+
+擋不了的事：腳本不會判斷草稿的內容好不好，形狀相近的字母（例如不同語言的 a）也分不出來。請自己讀過。
+
+### 之後要修改或移除
+
+- **修改**：請 Nexus 改草稿，核准後再執行一次 `scripts/custom-bot.sh <folder>`，不需要新的卡片。改完開新的 Home Chat。
+- **移除**：在 Orca 刪除 Bot，刪掉 `bots/team-manifest.local.tsv` 裡它的那一列和 `custom-bots/<folder>/`，再請 Nexus 從團隊索引拿掉。
+- **分享給別人**：確認沒有私人資料之後，照下一節把它加進 repo。
 
 ## 把新的編制外 Bot 加進這個 repo
 

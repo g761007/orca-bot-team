@@ -15,11 +15,16 @@ The core team is ten bots again. Bots for one kind of project are now optional a
 ### Added
 
 - **Add-on bots:** optional bots, each made for one kind of project. They follow the same shared rules and Nexus coordinates them, but they are not counted in the team and not installed by default. [docs/add-on-bots.md](docs/add-on-bots.md) (Traditional Chinese) lists them and explains how to install one or add a new one; the English runbook has [condensed steps](docs/setup-runbook.en.md#add-on-bots).
+- **Custom bots with Nexus's help:** tell Nexus "I want a bot that does X". A new `create-bot` skill checks for an existing bot first, asks a few questions, drafts the SOUL file and offers one Create bot card after you approve the text ([steps](docs/setup-runbook.en.md#custom-bots)).
+- `scripts/custom-bot.sh` installs that draft. It treats the draft as untrusted input, shows all of it and writes only after `y`. Your bots are kept in `custom-bots/`, which git ignores, and `scripts/deploy.sh --all` and `scripts/team-setup.sh --check` cover them.
 
 ### Changed
 
 - Pixel and Balance are now add-on bots. Their folders have not moved. Their rows in `bots/team-manifest.tsv` are commented out, so `scripts/deploy.sh --all`, `scripts/team-setup.sh` and the quick setup cover the ten core bots unless you enable the rows in your local copy.
 - The team list in the shared rules names only the ten core bots and has one new line about add-on bots, so all twelve SOUL files in the repository changed. In the same way, Nexus's SOUL and the team directory template no longer name single add-on bots. Adding an add-on bot does not change any other bot's SOUL.
+- `scripts/team-setup.sh` installs and updates both Nexus skills, each after its own diff and `y`. `--check` reports both, and exits 1 while one is missing.
+- Nexus's SOUL allows the few commands the `create-bot` skill needs, and only when you type the request yourself in Nexus's chat.
+- `scripts/deploy.sh` reads each source file once, so it writes exactly what it showed. Control characters in its diffs are shown as `?`.
 - The setup docs, the acceptance checklist and the usage guide describe ten bots, with separate sections for add-on bots.
 - The spec (`docs/Orca-Bot-Team-Setup.md`) links to the SOUL files of Pixel and Balance instead of repeating them.
 - The banner and the team picture are the ten-bot versions from 1.1.0 again.
@@ -31,7 +36,7 @@ From 1.2.0, if you installed all twelve bots: do not reinstall anything. Pixel a
 1. To keep Pixel and Balance covered by `scripts/deploy.sh --all` and `scripts/team-setup.sh --check`, you need a local manifest. Copy `bots/team-manifest.tsv` to `bots/team-manifest.local.tsv` and remove the leading `#` from both rows in the copy. If you already have a local copy with both rows, change nothing.
 2. Keep the Pixel and Balance rows in `~/.orca/bots/nexus/memory/team-directory.md`. That is where Nexus now looks for add-on bots.
 3. Preview the SOUL changes with `scripts/deploy.sh --dry-run --all`. **Deploying replaces the whole `SOUL.md`, including anything you added to the installed file.** If the preview removes lines you want to keep, copy them into `bots/<name>/SOUL.md` first, or answer `N` for that bot and edit its team list by hand.
-4. Deploy with `scripts/deploy.sh --all`, then start a new Home Chat with every bot you deployed so it reads its new SOUL file.
+4. Run `scripts/team-setup.sh`. It deploys the SOUL files and offers the new `create-bot` skill for Nexus, each with a diff and a question. Then start a new Home Chat with every bot you deployed so it reads its new SOUL file.
 
 From 1.2.0 with only the ten core bots, or from 1.1.0: skip the steps for Pixel and Balance here and in 1.2.0. Do steps 3 and 4.
 
@@ -39,6 +44,7 @@ From 1.2.0 with only the ten core bots, or from 1.1.0: skip the steps for Pixel 
 
 - The tested setup steps are still those of the ten-bot team, built in two passes. The merged single-pass setup has not been re-run from scratch.
 - Pixel and Balance were created by hand. Installing them through the manifest is covered by shell tests only, and their two behavior checks in the acceptance checklist have not been run.
+- The custom bot flow has not been run end to end with a real Create bot card. The scripts are covered by shell tests with a fake home folder and a stub `orca`.
 - These upgrade steps were written from the scripts and docs. They have not been run from start to finish on an installed team.
 
 ## [1.2.0] - 2026-12-23

@@ -77,6 +77,8 @@ Optional bots, each made for one kind of project. They are not part of the ten a
 
 To install one or add your own: [docs/add-on-bots.md](docs/add-on-bots.md) (Traditional Chinese) or the [condensed English steps](docs/setup-runbook.en.md#add-on-bots). Pixel and Balance were created by hand. Installing them through the manifest is covered by shell tests only, and their two behavior checks have not been run.
 
+**A bot of your own:** tell Nexus "I want a bot that does X". It checks whether an existing bot already covers that, asks a few questions, drafts the bot's SOUL file and, after you approve the text, offers one Create bot card. You then run `scripts/custom-bot.sh` in a terminal; it shows the whole draft and writes only after you type `y`. Your bots stay in `custom-bots/`, which git ignores. Details: [Custom bots](docs/setup-runbook.en.md#custom-bots). The file steps are covered by shell tests; the whole flow has not been run end to end with a real card.
+
 ## Real example: getting an app ready for Alpha
 
 The author uses this team on their own projects. In one session, Nexus ran three read-only checks in parallel, the owner made four decisions, Builder fixed and packaged the app, Critic and Sentinel cross-reviewed it and caught two more kinds of issues, Watchdog rehearsed upgrade and rollback, and Librarian wrote the tester docs. The owner approved every handoff. The final clean-account test, the merge and the release are left to the owner.
@@ -182,9 +184,11 @@ Every default and where it lives: [docs/customization.md](docs/customization.md)
 | `bots/nexus/initial-memory/` | Nexus's starting memory, including a team directory template | English |
 | `bots/team-manifest.tsv` | The team: name, folder, agent, model, effort and Look around per bot; copy to `bots/team-manifest.local.tsv` for your own mix | — |
 | `bots/nexus/skills/install-team/SKILL.md` | Nexus's skill for the quick setup: Create bot cards, permission gate, settings | English |
-| `scripts/team-setup.sh` | Quick setup file steps (SOUL deploy, Nexus skill, memory, team directory) and `--check` | — |
+| `bots/nexus/skills/create-bot/SKILL.md` | Nexus's skill for a bot of your own: questions, draft, one Create bot card | English |
+| `scripts/team-setup.sh` | Quick setup file steps (SOUL deploy, Nexus skills, memory, team directory) and `--check` | — |
+| `scripts/custom-bot.sh` | Checks and installs a bot that Nexus drafted; your bots are kept in `custom-bots/` (ignored by git) | — |
 | `scripts/deploy.sh` | Deploys SOUL files: backs up, shows a diff and asks before writing | — |
-| `scripts/tests/team-setup.test.sh` | Tests for both scripts with a fake `HOME` and a stub `orca` | — |
+| `scripts/tests/team-setup.test.sh` | Tests for the three scripts with a fake `HOME` and a stub `orca` | — |
 
 ## Known limitations
 

@@ -70,6 +70,8 @@
 
 **編制外 Bot**：某些類型的專案（例如遊戲）可以另外安裝專用的 Bot。清單、怎麼問它們，以及和編制內 Bot 的分工，見 [`add-on-bots.md`](add-on-bots.md)。
 
+**想要自己的 Bot**：跟 Nexus 說「我想要一個做 X 的 Bot」。它會先看現有的 Bot 能不能做，再和你一起寫出草稿；你核准後按一張「建立 Bot」卡片，並在終端機執行 `scripts/custom-bot.sh`。步驟見[自訂 Bot](add-on-bots.md#自訂-bot)。
+
 ## 4. Bot 之間的交接
 
 **透過 Nexus（建議）**：直接問 Nexus。它會用 Orca 的 Bot 信件向專業 Bot 提問（每次都開新對話），收到回覆後整合給你，並標明哪些是專業 Bot 的結果、哪些是它自己的分析。
