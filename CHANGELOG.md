@@ -10,6 +10,37 @@ Pulling a new version does not change the bots you already installed. The **Upgr
 
 ## [Unreleased]
 
+The core team is ten bots again. Bots for one kind of project are now optional add-on bots.
+
+### Added
+
+- **Add-on bots:** optional bots, each made for one kind of project. They follow the same shared rules and Nexus coordinates them, but they are not counted in the team and not installed by default. [docs/add-on-bots.md](docs/add-on-bots.md) (Traditional Chinese) lists them and explains how to install one or add a new one; the English runbook has [condensed steps](docs/setup-runbook.en.md#add-on-bots).
+
+### Changed
+
+- Pixel and Balance are now add-on bots. Their folders have not moved. Their rows in `bots/team-manifest.tsv` are commented out, so `scripts/deploy.sh --all`, `scripts/team-setup.sh` and the quick setup cover the ten core bots unless you enable the rows in your local copy.
+- The team list in the shared rules names only the ten core bots and has one new line about add-on bots, so all twelve SOUL files in the repository changed. In the same way, Nexus's SOUL and the team directory template no longer name single add-on bots. Adding an add-on bot does not change any other bot's SOUL.
+- The setup docs, the acceptance checklist and the usage guide describe ten bots, with separate sections for add-on bots.
+- The spec (`docs/Orca-Bot-Team-Setup.md`) links to the SOUL files of Pixel and Balance instead of repeating them.
+- The banner and the team picture are the ten-bot versions from 1.1.0 again.
+
+### Upgrading
+
+From 1.2.0, if you installed all twelve bots: do not reinstall anything. Pixel and Balance keep working.
+
+1. To keep Pixel and Balance covered by `scripts/deploy.sh --all` and `scripts/team-setup.sh --check`, you need a local manifest. Copy `bots/team-manifest.tsv` to `bots/team-manifest.local.tsv` and remove the leading `#` from both rows in the copy. If you already have a local copy with both rows, change nothing.
+2. Keep the Pixel and Balance rows in `~/.orca/bots/nexus/memory/team-directory.md`. That is where Nexus now looks for add-on bots.
+3. Preview the SOUL changes with `scripts/deploy.sh --dry-run --all`. **Deploying replaces the whole `SOUL.md`, including anything you added to the installed file.** If the preview removes lines you want to keep, copy them into `bots/<name>/SOUL.md` first, or answer `N` for that bot and edit its team list by hand.
+4. Deploy with `scripts/deploy.sh --all`, then start a new Home Chat with every bot you deployed so it reads its new SOUL file.
+
+From 1.2.0 with only the ten core bots, or from 1.1.0: skip the steps for Pixel and Balance here and in 1.2.0. Do steps 3 and 4.
+
+### Known limitations
+
+- The tested setup steps are still those of the ten-bot team, built in two passes. The merged single-pass setup has not been re-run from scratch.
+- Pixel and Balance were created by hand. Installing them through the manifest is covered by shell tests only, and their two behavior checks in the acceptance checklist have not been run.
+- These upgrade steps were written from the scripts and docs. They have not been run from start to finish on an installed team.
+
 ## [1.2.0] - 2026-12-23
 
 The team grows from ten bots to twelve.
