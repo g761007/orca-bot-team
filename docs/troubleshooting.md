@@ -22,7 +22,7 @@
 ## 檢查目前的設定
 
 ```sh
-orca bot list --json                 # 十二個 Bot、agent、用途摘要
+orca bot list --json                 # 十個 Bot（加上你裝的編制外 Bot）、agent、用途摘要
 orca automations list --json         # 應為 0 個排程
 orca bot chats --bot <Name> --json   # 某個 Bot 的對話
 scripts/team-setup.sh --check        # 每個 Bot 的狀態、SOUL、Nexus 的檔案、唯讀權限檢查

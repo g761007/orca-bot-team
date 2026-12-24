@@ -4,13 +4,13 @@
 
 ## 修改 SOUL.md
 
-1. 編輯 `bots/<name>/SOUL.md`。改的是共通規範的話，十二份都要同步修改，`bots/shared-operating-rules.md` 也要一起改。
+1. 編輯 `bots/<name>/SOUL.md`。改的是共通規範的話，每份 SOUL 都要同步修改（包括編制外 Bot），`bots/shared-operating-rules.md` 也要一起改。
 2. 在 repo 根目錄用部署腳本寫入：
 
    ```sh
    scripts/deploy.sh --dry-run --all   # 只顯示差異，不寫入
    scripts/deploy.sh nova atlas        # 部署指定的 Bot
-   scripts/deploy.sh --all             # 部署全部十二個
+   scripts/deploy.sh --all             # 部署 manifest 裡的全部 Bot
    ```
 
 3. 開新的 Home Chat 讓 Bot 讀取新內容；既有對話可能仍保留舊內容（開法見 [runbook 第 4 節](setup-runbook.md#4-開新的-home-chat)）。
@@ -28,7 +28,7 @@
 
 ## Bot 清單：`bots/team-manifest.tsv`
 
-`deploy.sh --all` 部署的 Bot 來自 `bots/team-manifest.tsv` 的 `folder` 欄。repo 根目錄有 `bots/team-manifest.local.tsv` 時，改用那份（git 不追蹤，放你自己的組合，例如混用 claude 與 codex）。指定的 Bot 不在 manifest 裡時，腳本會拒絕。
+`deploy.sh --all` 部署的 Bot 來自 `bots/team-manifest.tsv` 的 `folder` 欄。repo 根目錄有 `bots/team-manifest.local.tsv` 時，改用那份（git 不追蹤，放你自己的組合，例如混用 claude 與 codex）。指定的 Bot 不在 manifest 裡時，腳本會拒絕。`#` 開頭的列會略過；編制外 Bot 的列預設就是這樣，要在 `bots/team-manifest.local.tsv` 拿掉行首的 `#` 才會部署和檢查，見 [`add-on-bots.md`](add-on-bots.md)。
 
 ## `scripts/team-setup.sh`
 
