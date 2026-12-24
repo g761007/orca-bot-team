@@ -9,6 +9,7 @@
 # writes all use that one copy, so changing the file afterwards has no effect.
 #
 # Without options it shows the draft and the new manifest row, waits for y, writes
+#   custom-bots/.gitignore         (one line, *; so no branch can commit your bots)
 #   custom-bots/<folder>/SOUL.md   (ignored by git)
 #   bots/team-manifest.local.tsv   (ignored by git; one new row)
 # and then runs scripts/deploy.sh <folder>, which shows its own diff and asks again.
@@ -65,8 +66,10 @@ esac
 [ "${#folder}" -le 32 ] || die "the folder name is longer than 32 characters."
 valid_agent() { case "$1" in ""|-*|*[!$LOWER$DIGITS-]*) return 1 ;; esac; }
 valid_agent "$agent" || die "the agent must be an id such as claude or codex."
-# A bot you already have in custom-bots/ stays yours if a bundled one appears later.
-if [ "$(soul_dir "$folder")" = "bots/$folder" ] && [ -e "$REPO_ROOT/bots/$folder" ]; then
+# A bot you already have in custom-bots/ stays yours if a bundled add-on bot appears
+# later, but soul_dir stops here if custom-bots/ holds the name of a core bot.
+soul_dir "$folder" > /dev/null || exit 2
+if is_core "$folder" || { [ -e "$REPO_ROOT/bots/$folder" ] && [ ! -f "$REPO_ROOT/custom-bots/$folder/SOUL.md" ]; }; then
   die "bots/$folder is a bundled bot. Choose another name, or install that one (docs/add-on-bots.md)."
 fi
 
@@ -99,20 +102,33 @@ esac
 case "$purpose" in
   ""|[-\#\ ]*) die "line 3 of the draft must be the purpose summary, in one line." ;;
 esac
+length="$(printf '%s' "$purpose" | jq -Rrs length)" || die "could not measure the purpose summary."
+[ "$length" -le 400 ] ||
+  die "the purpose summary on line 3 has $length characters; the limit is 400. It takes effect as soon as the card is pressed, before this text is reviewed in the terminal."
 [ -z "$(line 2)$(line 4)" ] || die "lines 2 and 4 of the draft must be empty."
 case "$text" in *"{{"*) die "the draft still has a {{...}} placeholder from the template." ;; esac
 [ "$(count_line "# Collaboration with Nexus")" -eq 1 ] || die "the draft needs one \"# Collaboration with Nexus\" section."
+# Text every bot shares: the rules, and two lines of the skill's template.
 rules="$(cat "$REPO_ROOT/bots/shared-operating-rules.md")"
+template="$REPO_ROOT/bots/nexus/skills/create-bot/SKILL.md"
+collaboration="$(awk 'last == "# Collaboration with Nexus" { print; exit } { last = $0 }' "$template")"
+never="$(awk '$0 == "{{SHARED_OPERATING_RULES}}" { on = 1 } on && /^- / { print; exit }' "$template")"
+[ -n "$rules" ] && [ -n "$collaboration" ] && [ -n "$never" ] || die "cannot read the shared text in bots/. Run this script from a complete copy of the repo."
 nl=$'\n'
 case "$text" in
-  *"$nl$nl$rules$nl$nl## Never$nl$nl"?*) ;;
-  *) die "the shared operating rules in the draft must match bots/shared-operating-rules.md word for word, followed by \"## Never\" and its rules." ;;
+  *"$nl# Collaboration with Nexus$nl$collaboration$nl"*) ;;
+  *) die "the first paragraph under \"# Collaboration with Nexus\" must match the skill's template word for word." ;;
+esac
+case "$text$nl" in
+  *"$nl$nl$rules$nl$nl## Never$nl$nl$never$nl"*) ;;
+  *) die "the shared operating rules in the draft must match bots/shared-operating-rules.md word for word, followed by \"## Never\" and its first line from the skill's template." ;;
 esac
 if [ "$(count_line "# Shared Operating Rules")" -ne 1 ] || [ "$(count_line "## Never")" -ne 1 ]; then
   die "the draft has a second \"# Shared Operating Rules\" or \"## Never\" section."
 fi
-if printf '%s' "$text" | awk 'never && /^#/ { found = 1 } $0 == "## Never" { never = 1 } END { exit !found }'; then
-  die "\"## Never\" must be the last section of the draft."
+# Only list lines may follow: this also refuses indented and underlined headings.
+if printf '%s' "$text" | awk 'never && NF && !/^- [^ #]/ { found = 1 } $0 == "## Never" { never = 1 } END { exit !found }'; then
+  die "\"## Never\" must be the last section of the draft, and every line in it must start with \"- \"."
 fi
 
 # ---------------------------------------------------------------- Orca and the manifest
@@ -172,12 +188,31 @@ fi
 agent="$found"
 valid_agent "$agent" || die "orca bot list shows an unexpected agent id for $name."
 
-# Your bot must not end up in a commit by accident.
-if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+# Your bot must not end up in a commit by accident. Without a .git here or in a folder
+# above, this is a plain copy and there is nothing to check.
+git_root="$REPO_ROOT"
+while [ -n "$git_root" ] && [ ! -e "$git_root/.git" ]; do git_root="${git_root%/*}"; done
+if [ -n "$git_root" ]; then
   for f in "custom-bots/$folder/SOUL.md" "bots/$local_manifest"; do
-    git -C "$REPO_ROOT" check-ignore -q -- "$f" || die "git does not ignore $f, so your bot could be committed by accident. Restore the repo's .gitignore."
+    status=0
+    git -C "$REPO_ROOT" check-ignore -q -- "$f" || status=$?
+    case "$status" in
+      0) ;;
+      1) die "git does not ignore $f, so your bot could be committed by accident. Restore the repo's .gitignore." ;;
+      *) die "git failed, so it is not clear whether it ignores $f. Run git status in the clone and fix what it reports." ;;
+    esac
   done
 fi
+# The repo's .gitignore has no rule for custom-bots/ on older branches, so the folder
+# gets its own. Prints "new" if it is missing; fails unless an existing one ignores
+# everything (a line with only *, and no line that takes files back with !).
+own_ignore() {
+  local file="$REPO_ROOT/custom-bots/.gitignore" patterns
+  if [ ! -e "$file" ] && [ ! -L "$file" ]; then echo new; return; fi
+  patterns="$(read_pinned "$REPO_ROOT" custom-bots .gitignore)" || return 1
+  printf '%s' "${patterns%x}" | awk '$0 == "*" { all = 1 } /^!/ { back = 1 } END { exit !(all && !back) }'
+}
+ignore="$(own_ignore)" || die "custom-bots/.gitignore must be a regular file that ignores everything (one line: *), so that no branch can commit your bots. Fix it, or delete it and run this again."
 
 dir="custom-bots/$folder"
 read_installed() { # the current custom-bots/<folder>/SOUL.md plus "x", or just "x"
@@ -193,21 +228,24 @@ if [ -z "$row" ]; then
   new_manifest="$new_manifest$name	$folder	$agent	-	-	off$nl"
 fi
 
-if [ "$old" = "$text" ] && [ "$new_manifest" = "$old_manifest" ]; then
+if [ "$old" = "$text" ] && [ "$new_manifest" = "$old_manifest" ] && [ -z "$ignore" ]; then
   echo "== $dir/SOUL.md and bots/$local_manifest: already up to date."
 else
   if [ "$old" != "$text" ]; then
     echo "== $dir/SOUL.md, from Nexus's draft: $lines lines, $bytes bytes"
     if [ -n "$old" ]; then label="$dir/SOUL.md"; else label="(new file)"; fi
-    { diff -a -u -L "$label" -L "$draft" <(printf '%s' "$old") <(printf '%s' "$text") || true; } | visible
+    show_diff "$label" "$draft" <(printf '%s' "$old") <(printf '%s' "$text") || die "diff failed, so the draft cannot be shown. Nothing was written."
     echo "== end of $dir/SOUL.md"
   fi
   if [ "$new_manifest" != "$old_manifest" ]; then
     echo "== bots/$local_manifest"
-    { diff -a -u -L "bots/$manifest" -L "bots/$local_manifest" <(printf '%s' "$old_manifest") <(printf '%s' "$new_manifest") || true; } | visible
+    show_diff "bots/$manifest" "bots/$local_manifest" <(printf '%s' "$old_manifest") <(printf '%s' "$new_manifest") || die "diff failed, so the new row cannot be shown. Nothing was written."
     if [ "$manifest" != "$local_manifest" ]; then
       echo "   This is a new copy of bots/$manifest plus one row. The scripts read only the copy from now on."
     fi
+  fi
+  if [ -n "$ignore" ]; then
+    echo "== custom-bots/.gitignore (new file, one line: *): no branch can commit your bots."
   fi
   echo
   echo "   Read the whole text above. Nexus wrote the draft; it becomes $name's instructions."
@@ -222,10 +260,23 @@ else
   now="$(read_installed)" && [ "${now%x}" = "$old" ] || die "$dir changed while you were reading. Nothing was written; run this again."
   now="$(read_pinned "$REPO_ROOT" bots "$manifest")" && [ "${now%x}" = "$old_manifest" ] ||
     die "bots/$manifest changed while you were reading. Nothing was written; run this again."
+  if [ "$manifest" != "$local_manifest" ] && { [ -e "$REPO_ROOT/bots/$local_manifest" ] || [ -L "$REPO_ROOT/bots/$local_manifest" ]; }; then
+    die "bots/$local_manifest appeared while you were reading. Nothing was written; run this again."
+  fi
+  now="$(own_ignore)" && [ "$now" = "$ignore" ] || die "custom-bots/.gitignore changed while you were reading. Nothing was written; run this again."
+  mkdir -p "$REPO_ROOT/$dir"
+  if [ -n "$ignore" ]; then
+    printf '*\n' | write_pinned "$REPO_ROOT" custom-bots .gitignore || die "could not write custom-bots/.gitignore."
+  fi
   if [ "$old" != "$text" ]; then
-    mkdir -p "$REPO_ROOT/$dir"
     if [ -n "$old" ]; then
-      backup="SOUL.md.bak-$(date +%Y%m%d-%H%M%S)"
+      stamp="$(date +%Y%m%d-%H%M%S)"
+      backup="SOUL.md.bak-$stamp"
+      n=1
+      while [ -e "$REPO_ROOT/$dir/$backup" ] || [ -L "$REPO_ROOT/$dir/$backup" ]; do
+        backup="SOUL.md.bak-$stamp-$n"
+        n=$((n + 1))
+      done
       printf '%s' "$old" | write_pinned "$REPO_ROOT" "$dir" "$backup" || die "could not write $dir/$backup."
       echo "   Previous version: $dir/$backup"
     fi

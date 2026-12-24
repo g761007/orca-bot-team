@@ -78,6 +78,7 @@ else
   MANIFEST="$REPO_ROOT/bots/team-manifest.tsv"
 fi
 [ -f "$MANIFEST" ] || die "$MANIFEST not found. Run this script from a complete copy of the repo."
+[ -s "$REPO_ROOT/bots/shared-operating-rules.md" ] || die "bots/shared-operating-rules.md not found. Run this script from a complete copy of the repo."
 
 # Validate the manifest and print its rows as
 # name<TAB>folder<TAB>agent<TAB>model<TAB>effort<TAB>look_around, with empty
@@ -103,7 +104,11 @@ rows="$(awk -F'\t' -v file="$MANIFEST" '
 
 names=() folders=() agents=() models=() efforts=() looks=()
 while IFS=$'\t' read -r name folder agent model effort look; do
-  [ -f "$REPO_ROOT/$(soul_dir "$folder")/SOUL.md" ] || die "$MANIFEST: $(soul_dir "$folder")/SOUL.md not found."
+  rel="$(soul_dir "$folder")" || exit 2
+  [ -f "$REPO_ROOT/$rel/SOUL.md" ] || die "$MANIFEST: $rel/SOUL.md not found."
+  if [ "$rel" != "bots/$folder" ] && is_core "$(lower "$name")"; then
+    die "$MANIFEST: $name is a core bot, so its text cannot come from $rel."
+  fi
   names+=("$name") folders+=("$folder") agents+=("$agent")
   models+=("$model") efforts+=("$effort") looks+=("$look")
 done <<EOF
@@ -143,7 +148,15 @@ title_and_summary() {
   ' "$1"
 }
 
-purpose_of() { title_and_summary "$REPO_ROOT/$(soul_dir "$1")/SOUL.md" | sed -n 2p; }
+purpose_of() { title_and_summary "$REPO_ROOT/$(soul_dir "$1")/SOUL.md" | sed -n 2p | visible; }
+
+# For a bot whose text comes from custom-bots/, print where from; otherwise nothing.
+custom_source() {
+  local rel
+  rel="$(soul_dir "$1")" || return 1
+  [ "$rel" != "bots/$1" ] || return 0
+  if [ -e "$REPO_ROOT/bots/$1" ]; then echo "$rel, not bots/$1"; else echo "$rel"; fi
+}
 
 # SOUL state of a bot folder, matching what scripts/deploy.sh would do.
 soul_state() {
@@ -360,14 +373,15 @@ EOF
 # ---------------------------------------------------------------- status
 
 print_status() {
-  local i status soul incomplete=0
+  local i status soul from incomplete=0
   echo "Manifest: ${MANIFEST#"$REPO_ROOT"/}"
   printf '%-10s %-18s %-22s %s\n' "Bot" "Status" "Agent (Orca/manifest)" "SOUL.md"
   for i in "${!names[@]}"; do
     status="$(bot_status "$i")"
     lookup "${names[$i]}"
     if [ "$found_count" -eq 0 ]; then soul="-"; else soul="$(soul_state "${folders[$i]}")"; fi
-    printf '%-10s %-18s %-22s %s\n' "${names[$i]}" "$status" "${found_agent:--}/${agents[$i]}" "$soul"
+    from="$(custom_source "${folders[$i]}")"
+    printf '%-10s %-18s %-22s %s\n' "${names[$i]}" "$status" "${found_agent:--}/${agents[$i]}" "$soul${from:+ ($from)}"
     [ "$status" = "Created" ] && [ "$soul" = "up to date" ] || incomplete=1
   done
   echo
@@ -401,10 +415,12 @@ print_status() {
 squote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 print_commands() {
-  local i status cmd
+  local i status cmd from
   echo "# Cards: one per bot missing from orca bot list (run from Nexus's chat)."
   for i in "${!names[@]}"; do
     [ "$(bot_status "$i")" = "Missing" ] || continue
+    from="$(custom_source "${folders[$i]}")"
+    [ -z "$from" ] || echo "# ${names[$i]}: from $from"
     cmd="orca bot create --offer --name $(squote "${names[$i]}") --purpose $(squote "$(purpose_of "${folders[$i]}")") --agent $(squote "${agents[$i]}")"
     [ "${models[$i]}" = "-" ] || cmd="$cmd --model $(squote "${models[$i]}")"
     [ "${efforts[$i]}" = "-" ] || cmd="$cmd --effort $(squote "${efforts[$i]}")"
@@ -476,15 +492,17 @@ replace_file() {
 }
 
 install_skill() {
-  local state dest="$NEXUS_DIR/skills/$1/SKILL.md" from=/dev/null
+  local state text dest="$NEXUS_DIR/skills/$1/SKILL.md" from=/dev/null
   state="$(skill_state "$1")"
   echo "== Nexus $1 skill: $state"
   case "$state" in "not installed"|"to update") ;; *) return 0 ;; esac
   if [ -f "$dest" ]; then from="$dest"; fi
-  { render_skill "$1" | diff -a -u "$from" - || true; } | visible
+  text="$(render_skill "$1" && printf x)" || die "could not read bots/nexus/skills/$1/SKILL.md."
+  text="${text%x}"
+  show_diff "$from" "$dest" "$from" <(printf '%s' "$text") || die "diff failed, so the $1 skill cannot be shown. It was not changed."
   confirm "Write $dest with the content above?" || return 0
   mkdir -p "$(dirname "$dest")"
-  replace_file "$dest" < <(render_skill "$1") || return 0
+  replace_file "$dest" < <(printf '%s' "$text") || return 0
   echo "   Installed."
 }
 

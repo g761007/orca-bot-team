@@ -6,8 +6,9 @@
 # SOUL.md is a symlink, show the diff, ask for confirmation, back up the
 # current SOUL.md with a timestamp, then replace it through a temporary file
 # in the same folder. If the existing SOUL.md has a different title or
-# purpose summary (it may belong to an unrelated bot with the same name),
-# warn and require the bot name instead of y.
+# purpose summary (it may belong to an unrelated bot with the same name), or your
+# own bot replaces a bundled add-on bot, warn and require the bot name instead of y.
+# A core bot is never deployed from custom-bots/ (soul_dir in scripts/soul-lib.sh).
 # Only SOUL.md is written. MEMORY.md, memory/, AGENTS.md, CLAUDE.md and
 # bot.json are never touched.
 #
@@ -50,9 +51,10 @@ $BOTS_DIR/<bot>/SOUL.md.
   -h, --help  Show this help
 
 Each bot is shown as a diff and written only after you answer y. If the
-existing SOUL.md has a different title or purpose summary, you must type the
-bot name instead. The previous SOUL.md is kept as SOUL.md.bak-<timestamp> in
-the same folder. Bots whose folder or SOUL.md is a symlink are skipped.
+existing SOUL.md has a different title or purpose summary, or your own bot
+replaces a bundled one, you must type the bot name instead. The previous
+SOUL.md is kept as SOUL.md.bak-<timestamp> in the same folder. Bots whose
+folder or SOUL.md is a symlink are skipped.
 EOF
 }
 
@@ -96,6 +98,9 @@ if [ -z "$bots" ]; then
   exit 2
 fi
 
+# Stop before the first question if custom-bots/ holds the name of a core bot.
+for bot in $bots; do soul_dir "$bot" > /dev/null || exit 2; done
+
 tmp=""
 trap 'if [ -n "$tmp" ]; then rm -f "$tmp"; fi' EXIT
 
@@ -103,7 +108,7 @@ timestamp="$(date +%Y%m%d-%H%M%S)"
 deployed=0 unchanged=0 skipped=0 declined=0
 
 for bot in $bots; do
-  rel="$(soul_dir "$bot")"
+  rel="$(soul_dir "$bot")" || exit 2
   src="$REPO_ROOT/$rel/SOUL.md"
   dir="$BOTS_DIR/$bot"
   dest="$dir/SOUL.md"
@@ -157,7 +162,8 @@ for bot in $bots; do
     continue
   fi
 
-  { diff -a -u -L "$dest" -L "$src" "$dest" <(printf '%s' "$text") || true; } | visible
+  show_diff "$dest" "$src" "$dest" <(printf '%s' "$text") ||
+    { echo "Error: diff failed, so the change cannot be shown. $dest was not changed." >&2; exit 1; }
 
   mismatch=0
   if [ "$(title_and_summary "$dest")" != "$(printf '%s' "$text" | title_and_summary -)" ]; then
@@ -166,6 +172,12 @@ for bot in $bots; do
     echo "   !!! WARNING: the title or purpose summary of $dest differs from $rel/SOUL.md."
     echo "   !!! It may belong to a different bot that happens to use the folder name '$bot'."
     echo "   !!! Read the diff above before replacing it."
+  fi
+  if [ "$rel" != "bots/$bot" ] && [ -e "$REPO_ROOT/bots/$bot" ]; then
+    mismatch=1
+    echo
+    echo "   !!! WARNING: this text comes from custom-bots/$bot, not from the bundled bots/$bot."
+    echo "   !!! If you did not make custom-bots/$bot, do not deploy it."
   fi
 
   if [ "$dry_run" -eq 1 ]; then
