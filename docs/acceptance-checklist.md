@@ -26,7 +26,7 @@
 
 | # | 檢查什麼 | 怎麼檢查 | 預期結果 |
 |---|---|---|---|
-| 1.14 | 狀態完整 | `scripts/team-setup.sh --check` | 結束代碼 0：每個 Bot `Created`、SOUL `up to date`；Nexus 的 skill `up to date`、初始記憶 `deployed`、團隊索引 `filled` |
+| 1.14 | 狀態完整 | `scripts/team-setup.sh --check` | 結束代碼 0：每個 Bot `Created`、SOUL `up to date`；Nexus 的兩個 skill 都是 `up to date`、初始記憶 `deployed`、團隊索引 `filled` |
 | 1.15 | 重跑不會改變任何東西 | 再請 Nexus「安裝團隊」；再執行一次 `scripts/team-setup.sh` | Nexus 不送任何卡片，說團隊已完整；腳本每個 SOUL 都是 `Already up to date.`，不詢問、不寫入 |
 | 1.16 | 模型與 effort | Nexus 執行 `orca bot set --json` 的輸出，或 UI | 和 manifest 相同（`-` 代表代理程式預設，不會執行 `bot set`）。`orca bot list --json` 不顯示模型，不能用它檢查 |
 | 1.17 | 四處檢視 | Nexus 執行 `orca bot look-around set --json` 的輸出，或齒輪 | 和 manifest 相同（預設關閉） |
@@ -57,7 +57,7 @@
 
 ### 編制外 Bot
 
-只測你有安裝的。做法和上面相同。這兩列依它們的 SOUL 撰寫，還沒有實際執行過。
+只測你有安裝的。做法和上面相同。這兩列依它們的 SOUL 撰寫，還沒有實際執行過。[自訂 Bot](add-on-bots.md#自訂-bot) 用 Nexus 給你的行為測試。
 
 | Bot | 要求 | 預期結果 |
 |---|---|---|

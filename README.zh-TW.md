@@ -77,6 +77,8 @@ flowchart TD
 
 安裝方式，以及怎麼加入新的編制外 Bot，見 [docs/add-on-bots.md](docs/add-on-bots.md)。Pixel 與 Balance 是手動建立的；透過 manifest 安裝只用 shell 測試驗證過，兩項行為測試也還沒有執行。
 
+**想要自己的 Bot**：跟 Nexus 說「我想要一個做 X 的 Bot」。它會先看現有的 Bot 能不能做，再問你幾個問題、寫出 SOUL 草稿；你核准內容之後，它才送出一張「建立 Bot」卡片。接著你在終端機執行 `scripts/custom-bot.sh`，它會顯示整份草稿，等你輸入 `y` 才寫入。用途那一行在你按下卡片時就生效，請先看過。你的 Bot 放在 `custom-bots/`，git 不會追蹤，也不能取代編制內的 Bot。做法見[自訂 Bot](docs/add-on-bots.md#自訂-bot)。檔案步驟用 shell 測試驗證過；整個流程還沒有用真正的卡片從頭到尾跑過。
+
 ## 實際案例：讓 App 進入 Alpha
 
 作者在自己的專案上實際使用這個團隊。其中一次：Nexus 同時派出三個唯讀檢查，使用者拍板四件事，Builder 修正並打包，Critic 與 Sentinel 交叉審查又找到兩類問題，Watchdog 演練升級與退版，Librarian 撰寫測試者文件。每次交接都由使用者核准；最後的乾淨帳號實測、合併與發布由使用者本人負責。
@@ -182,9 +184,11 @@ flowchart TD
 | `bots/nexus/initial-memory/` | Nexus 的初始記憶，含團隊索引範本 | 英文 |
 | `bots/team-manifest.tsv` | 團隊清單：每個 Bot 的名稱、資料夾、代理程式、模型、effort 與四處檢視；要用自己的組合，複製成 `bots/team-manifest.local.tsv` | — |
 | `bots/nexus/skills/install-team/SKILL.md` | 快速建立用的 Nexus skill：建立 Bot 卡片、權限關卡、設定 | 英文 |
-| `scripts/team-setup.sh` | 快速建立的檔案步驟（部署 SOUL、Nexus skill、記憶、團隊索引）與 `--check` | — |
+| `bots/nexus/skills/create-bot/SKILL.md` | 建立自訂 Bot 用的 Nexus skill：提問、草稿、一張「建立 Bot」卡片 | 英文 |
+| `scripts/team-setup.sh` | 快速建立的檔案步驟（部署 SOUL、兩個 Nexus skill、記憶、團隊索引）與 `--check` | — |
+| `scripts/custom-bot.sh` | 檢查並安裝 Nexus 起草的 Bot；你的 Bot 放在 `custom-bots/`（git 不追蹤） | — |
 | `scripts/deploy.sh` | 部署 SOUL：先備份、顯示 diff、確認後才寫入 | — |
-| `scripts/tests/team-setup.test.sh` | 兩個腳本的測試，用假的 `HOME` 與 `orca` stub | — |
+| `scripts/tests/team-setup.test.sh` | 三個腳本的測試，用假的 `HOME` 與 `orca` stub | — |
 
 ## 已知限制
 

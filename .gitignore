@@ -1,2 +1,4 @@
 # Your own team mix (see bots/team-manifest.tsv); never committed.
 bots/team-manifest.local.tsv
+# Your own bots (docs/add-on-bots.md, scripts/custom-bot.sh); never committed.
+/custom-bots/

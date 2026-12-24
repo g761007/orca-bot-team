@@ -4,7 +4,7 @@
 # Run from a terminal, before and after the bots exist (docs/setup-runbook.en.md,
 # "Quick setup with Nexus"). Without options it:
 #   1. deploys bots/<folder>/SOUL.md through scripts/deploy.sh (same diff and prompt),
-#   2. installs Nexus's install-team skill (diff, prompt, backup),
+#   2. installs Nexus's install-team and create-bot skills (diff, prompt, backup each),
 #   3. copies Nexus's initial memory while Nexus's memory is still Orca's default,
 #   4. fills the <...> placeholders of Nexus's team directory once every bot exists,
 # and then prints the same status as --check.
@@ -20,15 +20,16 @@ set -euo pipefail
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)"
 BOTS_DIR="$HOME/.orca/bots"
-SKILL_SRC="$REPO_ROOT/bots/nexus/skills/install-team/SKILL.md"
+SKILLS="install-team create-bot"
 MEMORY_SRC="$REPO_ROOT/bots/nexus/initial-memory"
+. "$REPO_ROOT/scripts/soul-lib.sh"
 
 usage() {
   cat <<EOF
 Usage: scripts/team-setup.sh [--check | --commands]
 
-  (no option)  Deploy SOUL files (scripts/deploy.sh), install Nexus's install-team
-               skill, copy Nexus's initial memory and fill its team directory.
+  (no option)  Deploy SOUL files (scripts/deploy.sh), install Nexus's skills
+               ($SKILLS), copy Nexus's initial memory and fill its team directory.
                Every write shows a diff and waits for y. Then print the status.
   --check      Print the status of every bot and of Nexus's files; write nothing.
                Exit 0: complete. 1: something is missing or out of date.
@@ -59,7 +60,7 @@ for arg in "$@"; do
   esac
 done
 
-# The repo path is written into Nexus's skill inside double-quoted shell and
+# The repo path is written into Nexus's skills inside double-quoted shell and
 # AppleScript strings, so refuse characters that would break out of them.
 case "$REPO_ROOT" in
   *[\"\'\`\$\\]*|*"
@@ -77,6 +78,7 @@ else
   MANIFEST="$REPO_ROOT/bots/team-manifest.tsv"
 fi
 [ -f "$MANIFEST" ] || die "$MANIFEST not found. Run this script from a complete copy of the repo."
+[ -s "$REPO_ROOT/bots/shared-operating-rules.md" ] || die "bots/shared-operating-rules.md not found. Run this script from a complete copy of the repo."
 
 # Validate the manifest and print its rows as
 # name<TAB>folder<TAB>agent<TAB>model<TAB>effort<TAB>look_around, with empty
@@ -102,7 +104,11 @@ rows="$(awk -F'\t' -v file="$MANIFEST" '
 
 names=() folders=() agents=() models=() efforts=() looks=()
 while IFS=$'\t' read -r name folder agent model effort look; do
-  [ -f "$REPO_ROOT/bots/$folder/SOUL.md" ] || die "$MANIFEST: bots/$folder/SOUL.md not found."
+  rel="$(soul_dir "$folder")" || exit 2
+  [ -f "$REPO_ROOT/$rel/SOUL.md" ] || die "$MANIFEST: $rel/SOUL.md not found."
+  if [ "$rel" != "bots/$folder" ] && is_core "$(lower "$name")"; then
+    die "$MANIFEST: $name is a core bot, so its text cannot come from $rel."
+  fi
   names+=("$name") folders+=("$folder") agents+=("$agent")
   models+=("$model") efforts+=("$effort") looks+=("$look")
 done <<EOF
@@ -142,11 +148,20 @@ title_and_summary() {
   ' "$1"
 }
 
-purpose_of() { title_and_summary "$REPO_ROOT/bots/$1/SOUL.md" | sed -n 2p; }
+purpose_of() { title_and_summary "$REPO_ROOT/$(soul_dir "$1")/SOUL.md" | sed -n 2p | visible; }
+
+# For a bot whose text comes from custom-bots/, print where from; otherwise nothing.
+custom_source() {
+  local rel
+  rel="$(soul_dir "$1")" || return 1
+  [ "$rel" != "bots/$1" ] || return 0
+  if [ -e "$REPO_ROOT/bots/$1" ]; then echo "$rel, not bots/$1"; else echo "$rel"; fi
+}
 
 # SOUL state of a bot folder, matching what scripts/deploy.sh would do.
 soul_state() {
-  local src="$REPO_ROOT/bots/$1/SOUL.md" dir="$BOTS_DIR/$1"
+  local src dir="$BOTS_DIR/$1"
+  src="$REPO_ROOT/$(soul_dir "$1")/SOUL.md"
   if [ -L "$dir" ]; then echo "symlink (skipped)"
   elif [ ! -d "$dir" ]; then echo "no folder"
   elif [ -L "$dir/SOUL.md" ]; then echo "symlink (skipped)"
@@ -168,7 +183,7 @@ compute_status() {
   if [ "$found_agent" != "${agents[$i]}" ]; then echo "Existing-mismatch"; return; fi
   dest="$BOTS_DIR/${folders[$i]}/SOUL.md"
   if [ -f "$dest" ] && [ ! -L "$dest" ] && grep -q '^## Never' "$dest" &&
-    [ "$(title_and_summary "$dest")" != "$(title_and_summary "$REPO_ROOT/bots/${folders[$i]}/SOUL.md")" ]; then
+    [ "$(title_and_summary "$dest")" != "$(title_and_summary "$REPO_ROOT/$(soul_dir "${folders[$i]}")/SOUL.md")" ]; then
     echo "Existing-mismatch"; return
   fi
   echo "Created"
@@ -192,28 +207,33 @@ all_created() {
 # ---------------------------------------------------------------- Nexus files
 
 NEXUS_DIR="$BOTS_DIR/nexus"
-SKILL_DEST="$NEXUS_DIR/skills/install-team/SKILL.md"
 DIRECTORY="$NEXUS_DIR/memory/team-directory.md"
 
-# The skill with {{REPO_ROOT}} replaced by this repo's path (no regex, so any path works).
+# Skill $1 with {{REPO_ROOT}} replaced by this repo's path (no regex, so any path works)
+# and the line {{SHARED_OPERATING_RULES}} by the shared rules.
 render_skill() {
-  REPO="$REPO_ROOT" awk '{
+  REPO="$REPO_ROOT" awk '
+  $0 == "{{SHARED_OPERATING_RULES}}" {
+    while ((getline line < (ENVIRON["REPO"] "/bots/shared-operating-rules.md")) > 0) print line
+    next
+  }
+  {
     out = ""; line = $0
     while ((i = index(line, "{{REPO_ROOT}}")) > 0) {
       out = out substr(line, 1, i - 1) ENVIRON["REPO"]; line = substr(line, i + 13)
     }
     print out line
-  }' "$SKILL_SRC"
+  }' "$REPO_ROOT/bots/nexus/skills/$1/SKILL.md"
 }
 
 skill_state() {
-  local p
-  for p in "$NEXUS_DIR" "$NEXUS_DIR/skills" "$NEXUS_DIR/skills/install-team" "$SKILL_DEST"; do
+  local p dest="$NEXUS_DIR/skills/$1/SKILL.md"
+  for p in "$NEXUS_DIR" "$NEXUS_DIR/skills" "$NEXUS_DIR/skills/$1" "$dest"; do
     if [ -L "$p" ]; then echo "symlink (skipped)"; return; fi
   done
   if [ ! -d "$NEXUS_DIR" ]; then echo "waiting for Nexus"
-  elif [ ! -f "$SKILL_DEST" ]; then echo "not installed"
-  elif render_skill | cmp -s - "$SKILL_DEST"; then echo "up to date"
+  elif [ ! -f "$dest" ]; then echo "not installed"
+  elif render_skill "$1" | cmp -s - "$dest"; then echo "up to date"
   else echo "to update"
   fi
 }
@@ -353,23 +373,28 @@ EOF
 # ---------------------------------------------------------------- status
 
 print_status() {
-  local i status soul incomplete=0
+  local i status soul from incomplete=0
   echo "Manifest: ${MANIFEST#"$REPO_ROOT"/}"
   printf '%-10s %-18s %-22s %s\n' "Bot" "Status" "Agent (Orca/manifest)" "SOUL.md"
   for i in "${!names[@]}"; do
     status="$(bot_status "$i")"
     lookup "${names[$i]}"
     if [ "$found_count" -eq 0 ]; then soul="-"; else soul="$(soul_state "${folders[$i]}")"; fi
-    printf '%-10s %-18s %-22s %s\n' "${names[$i]}" "$status" "${found_agent:--}/${agents[$i]}" "$soul"
+    from="$(custom_source "${folders[$i]}")"
+    printf '%-10s %-18s %-22s %s\n' "${names[$i]}" "$status" "${found_agent:--}/${agents[$i]}" "$soul${from:+ ($from)}"
     [ "$status" = "Created" ] && [ "$soul" = "up to date" ] || incomplete=1
   done
   echo
-  local s m d
-  s="$(skill_state)" m="$(memory_state)" d="$(directory_state)"
-  echo "Nexus install-team skill: $s"
+  local k s m d
+  for k in $SKILLS; do
+    s="$(skill_state "$k")"
+    printf '%-25s %s\n' "Nexus $k skill:" "$s"
+    [ "$s" = "up to date" ] || incomplete=1
+  done
+  m="$(memory_state)" d="$(directory_state)"
   echo "Nexus initial memory:     $m"
   echo "Nexus team directory:     $d"
-  [ "$s" = "up to date" ] && [ "$m" = "deployed" ] && [ "$d" = "filled" ] || incomplete=1
+  [ "$m" = "deployed" ] && [ "$d" = "filled" ] || incomplete=1
   permission_check
   echo "Permission check (read-only, undocumented schema, extra evidence only): $perm_result${perm_detail:+ ($perm_detail)}"
   if [ -n "$perm_home" ]; then
@@ -390,10 +415,12 @@ print_status() {
 squote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 print_commands() {
-  local i status cmd
+  local i status cmd from
   echo "# Cards: one per bot missing from orca bot list (run from Nexus's chat)."
   for i in "${!names[@]}"; do
     [ "$(bot_status "$i")" = "Missing" ] || continue
+    from="$(custom_source "${folders[$i]}")"
+    [ -z "$from" ] || echo "# ${names[$i]}: from $from"
     cmd="orca bot create --offer --name $(squote "${names[$i]}") --purpose $(squote "$(purpose_of "${folders[$i]}")") --agent $(squote "${agents[$i]}")"
     [ "${models[$i]}" = "-" ] || cmd="$cmd --model $(squote "${models[$i]}")"
     [ "${efforts[$i]}" = "-" ] || cmd="$cmd --effort $(squote "${efforts[$i]}")"
@@ -465,18 +492,17 @@ replace_file() {
 }
 
 install_skill() {
-  local state
-  state="$(skill_state)"
-  echo "== Nexus install-team skill: $state"
+  local state text dest="$NEXUS_DIR/skills/$1/SKILL.md" from=/dev/null
+  state="$(skill_state "$1")"
+  echo "== Nexus $1 skill: $state"
   case "$state" in "not installed"|"to update") ;; *) return 0 ;; esac
-  if [ -f "$SKILL_DEST" ]; then
-    render_skill | diff -u "$SKILL_DEST" - || true
-  else
-    render_skill | diff -u /dev/null - || true
-  fi
-  confirm "Write $SKILL_DEST with the content above?" || return 0
-  mkdir -p "$(dirname "$SKILL_DEST")"
-  replace_file "$SKILL_DEST" < <(render_skill) || return 0
+  if [ -f "$dest" ]; then from="$dest"; fi
+  text="$(render_skill "$1" && printf x)" || die "could not read bots/nexus/skills/$1/SKILL.md."
+  text="${text%x}"
+  show_diff "$from" "$dest" "$from" <(printf '%s' "$text") || die "diff failed, so the $1 skill cannot be shown. It was not changed."
+  confirm "Write $dest with the content above?" || return 0
+  mkdir -p "$(dirname "$dest")"
+  replace_file "$dest" < <(printf '%s' "$text") || return 0
   echo "   Installed."
 }
 
@@ -553,7 +579,7 @@ echo "# SOUL files (scripts/deploy.sh)"
 refresh_statuses
 echo
 echo "# Nexus files"
-install_skill
+for skill in $SKILLS; do install_skill "$skill"; done
 copy_memory
 fill_directory
 echo
