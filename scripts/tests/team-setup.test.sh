@@ -303,6 +303,8 @@ check '[ "$rc" -eq 0 ] && ! contains "$out" "Pixel" && ! contains "$out" "Balanc
 check '! grep -q "Pixel\|Balance\|Echo" "$BOTS/nexus/memory/team-directory.md"' "no add-on rows in the default team directory"
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run pixel 2>&1)"; rc=$?
 check '[ "$rc" -eq 2 ] && contains "$out" "Unknown bot: pixel"' "deploy.sh refuses an add-on bot that is not enabled (got $rc)"
+out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run echo 2>&1)"; rc=$?
+check '[ "$rc" -eq 2 ] && contains "$out" "Unknown bot: echo"' "deploy.sh refuses Echo while it is not enabled (got $rc)"
 sed -e 's/^#Pixel	/Pixel	/' -e 's/^#Balance	/Balance	/' -e 's/^#Echo	/Echo	/' "$REPO/bots/team-manifest.tsv" > "$REPO/bots/team-manifest.local.tsv"
 run --check
 check '[ "$rc" -eq 1 ] && contains "$out" "Pixel      Missing" && contains "$out" "Balance    Missing" && contains "$out" "Echo       Missing"' "enabled add-on bots are reported missing (got $rc)"
@@ -898,9 +900,10 @@ run --commands
 check 'contains "$out" "# Pixel: from custom-bots/pixel" && contains "$out" "Draws ?[8mhidden" && ! contains "$out" "$(printf "\033")"' "--commands says where the card's purpose comes from and prints no escape sequence"
 
 # A custom bot first, then an update bundles an add-on bot with the same name, with the
-# same text or with other text. Afterwards: the switch to the bundled one (CHANGELOG.md).
+# same text, an extra rule or another purpose line. Afterwards: the switch to the
+# bundled one (CHANGELOG.md).
 g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c commit.gpgsign=false "$@"; }
-for text in same other; do
+for text in same other purpose; do
   new_case "custom-then-bundled-$text"
   cp "$SRC_ROOT/.gitignore" "$REPO/"
   mv "$REPO" "$CASE/upstream"
@@ -911,7 +914,10 @@ for text in same other; do
   DRAFT_DIR="$BOTS/nexus/drafts/echo"
   mkdir -p "$DRAFT_DIR"
   cp "$CASE/bundled-echo/SOUL.md" "$DRAFT_DIR/"
-  if [ "$text" = other ]; then printf '%s\n' "- One more rule of mine." >> "$DRAFT_DIR/SOUL.md"; fi
+  case "$text" in
+    other) printf '%s\n' "- One more rule of mine." >> "$DRAFT_DIR/SOUL.md" ;;
+    purpose) sed '3s/^/My own Echo. /' "$CASE/bundled-echo/SOUL.md" > "$DRAFT_DIR/SOUL.md" ;;
+  esac
   make_bot Echo echo claude "$(sed -n 3p "$DRAFT_DIR/SOUL.md")"
   custom_answering y echo
   check '[ "$rc" -eq 0 ] && cmp -s "$DRAFT_DIR/SOUL.md" "$BOTS/echo/SOUL.md"' "a custom Echo is installed (got $rc)"
@@ -929,8 +935,13 @@ for text in same other; do
   check '[ "$(shasum "$REPO/custom-bots/echo/SOUL.md" "$REPO/bots/team-manifest.local.tsv" "$BOTS/echo/SOUL.md")" = "$kept" ]' "the custom Echo, its row and the installed bot are unchanged"
   # The switch: move the folder out of the clone, keep the row, deploy.
   mv "$REPO/custom-bots/echo" "$CASE/my-echo"
+  before="$(all_sum)"
   answers 'y\n' "$REPO/scripts/deploy.sh" echo
-  if [ "$text" = same ]; then
+  if [ "$text" = purpose ]; then
+    check '[ "$rc" -eq 0 ] && contains "$out" "type the bot name (echo)" && contains "$out" "Not changed." && [ "$(all_sum)" = "$before" ]' "another purpose line: y changes nothing (got $rc)"
+    answers 'echo\n' "$REPO/scripts/deploy.sh" echo
+    check '[ "$rc" -eq 0 ] && contains "$out" "Deployed." && [ "$(cat "$BOTS/echo/"SOUL.md.bak-* | grep -c "^My own Echo")" -eq 2 ]' "another purpose line: the name deploys it, with a backup (got $rc)"
+  elif [ "$text" = same ]; then
     check '[ "$rc" -eq 0 ] && contains "$out" "Already up to date." && [ "$(count_of "$(ls "$BOTS/echo")" "SOUL.md.bak-")" -eq 1 ]' "same text: nothing to deploy, no new backup (got $rc)"
   else
     check '[ "$rc" -eq 0 ] && contains "$out" "-- One more rule of mine." && contains "$out" "with the diff above? [y/N]"' "other text: the difference is shown before the question (got $rc)"
