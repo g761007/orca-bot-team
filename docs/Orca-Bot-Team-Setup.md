@@ -418,6 +418,7 @@ Nexus is the team's general-purpose assistant and cross-role coordinator. Accept
 
 - [Pixel](../bots/pixel/SOUL.md)：遊戲美術。
 - [Balance](../bots/balance/SOUL.md)：遊戲數值與系統設計。
+- [Echo](../bots/echo/SOUL.md)：遊戲音效與音樂。
 
 用途、讀寫範圍、和編制內 Bot 的分工、安裝方式，見 [`add-on-bots.md`](add-on-bots.md)。
 

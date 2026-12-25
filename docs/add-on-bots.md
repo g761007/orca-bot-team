@@ -21,15 +21,21 @@
 |---|---|---|---|
 | <img src="../bots/pixel/avatar.png" width="40" alt="Pixel 的頭像"> Pixel | 遊戲專案 | 遊戲美術：用 Blender 建模、綁骨架、做動畫並匯出遊戲裡的素材，對照已核准的美術規格檢查 | [`bots/pixel/SOUL.md`](../bots/pixel/SOUL.md) |
 | <img src="../bots/balance/avatar.png" width="40" alt="Balance 的頭像"> Balance | 遊戲專案 | 遊戲數值與系統設計：戰鬥數值、難度、經濟與隨機獎勵，每個提案都附計算或模擬 | [`bots/balance/SOUL.md`](../bots/balance/SOUL.md) |
+| <img src="../bots/echo/avatar.png" width="40" alt="Echo 的頭像"> Echo | 遊戲專案 | 遊戲音效與音樂：規劃、製作並剪輯音效和音樂，量測每個檔案的音量、長度和循環，並記錄來源與授權 | [`bots/echo/SOUL.md`](../bots/echo/SOUL.md) |
 
 | Bot | 預設讀取 | 寫入（須核准） | 你可以這樣說 |
 |---|---|---|---|
 | Pixel | 專案的美術規格、素材 | 指定的遊戲素材、原始檔與 Blender 腳本 | 「依這份美術規格設計一個新敵人，先給我兩三個方向選」 |
 | Balance | 專案的規則、目標與數值資料表 | 指定的數值資料表、自己的模擬腳本 | 「檢查這份掉落表：平均要抽幾次？運氣差的時候要幾次？」 |
+| Echo | 專案的故事與調性、事件清單、現有的聲音與音訊設定 | 核准的輸出資料夾裡的音檔、自己的腳本、表格與筆記 | 「幫這個遊戲規劃音效，先給我兩三個方向，各附一小段試聽」 |
 
 **Muse 和 Pixel 的分工**：Muse 負責使用者流程、畫面、UI 元件與設計驗收；Pixel 負責遊戲裡的素材，並提供 Muse 的畫面需要的算圖或圖示。
 
-**驗證到哪裡**：Pixel 與 Balance 是手動建立的。下面透過 manifest 安裝的步驟只用 shell 測試驗證過（假的 `HOME` 和 `orca` stub），還沒有在 Orca 上從頭跑過一次；驗收清單裡這兩個 Bot 的行為測試也還沒有執行。
+**Pixel 和 Echo 的分工**：Pixel 只管看得到的，聲音都找 Echo，包括聲音清單。Pixel 的 SOUL 有一行寫它可以準備聲音清單；加入編制外 Bot 不改其他 Bot 的 SOUL，所以那一行還在，但聲音清單請交代 Echo。Echo 交出音檔和對照表，遊戲裡的播放由 Builder 實作。
+
+**Echo 聽不到聲音**：它只能量測，例如音量、峰值、長度和循環接點，不能判斷好不好聽。好不好聽由你試聽決定。
+
+**驗證到哪裡**：Pixel 與 Balance 是手動建立的，Echo 是用[自訂 Bot](#自訂-bot) 的做法做出來的。下面透過 manifest 安裝的步驟只用 shell 測試驗證過（假的 `HOME` 和 `orca` stub），還沒有在 Orca 上從頭跑過一次；驗收清單裡這三個 Bot 的行為測試也還沒有執行。
 
 ## 安裝一個編制外 Bot
 
@@ -52,6 +58,7 @@
 ```markdown
 | Pixel | <pixel-bot-id> | Game art: in-game 3D and 2D assets, rigging, animation | Active | `bot:Pixel` |
 | Balance | <balance-bot-id> | Game balance and systems: combat numbers, difficulty, economy | Active | `bot:Balance` |
+| Echo | <echo-bot-id> | Game sound and music: sound effects, music, measurements, license records | Active | `bot:Echo` |
 ```
 
 只貼你有安裝的。`bot:` 後面是 Bot 在 Orca 裡的名稱。
@@ -60,7 +67,7 @@
 
 現有的 Bot 都不合用時，可以請 Nexus 幫你設計一個。自訂 Bot 也是編制外 Bot：遵守同一份共通規範，由 Nexus 協調，只留在你自己的電腦上。
 
-**驗證到哪裡**：腳本用 shell 測試驗證過（假的 `HOME` 和 `orca` stub）。整個流程，包括 Nexus 照 skill 提問、送出真正的卡片、按下之後安裝，還沒有從頭到尾跑過。
+**驗證到哪裡**：腳本用 shell 測試驗證過（假的 `HOME` 和 `orca` stub）。真正的卡片和終端機的檔案步驟用過一次，做出 Echo；照 skill 走完每一步的整個流程，還沒有從頭到尾跑過。
 
 先決條件：Nexus 已經裝好 `create-bot` skill。執行 `scripts/team-setup.sh`，在它的 diff 之後輸入 `y`，再替 Nexus 開新的 Home Chat。
 
