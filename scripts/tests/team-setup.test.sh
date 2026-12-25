@@ -297,41 +297,45 @@ check 'contains "$out" "Unknown bot: unknownbot"' "deploy.sh rejects a bot outsi
 new_case add-on-bots
 make_team
 run_answering y
-check '! contains "$out" "== pixel" && ! contains "$out" "== balance"' "add-on bots are not deployed by default"
+check '! contains "$out" "== pixel" && ! contains "$out" "== balance" && ! contains "$out" "== echo"' "add-on bots are not deployed by default"
 run --check
-check '[ "$rc" -eq 0 ] && ! contains "$out" "Pixel" && ! contains "$out" "Balance"' "the default setup is complete without add-on bots (got $rc)"
-check '! grep -q "Pixel\|Balance" "$BOTS/nexus/memory/team-directory.md"' "no add-on rows in the default team directory"
+check '[ "$rc" -eq 0 ] && ! contains "$out" "Pixel" && ! contains "$out" "Balance" && ! contains "$out" "Echo"' "the default setup is complete without add-on bots (got $rc)"
+check '! grep -q "Pixel\|Balance\|Echo" "$BOTS/nexus/memory/team-directory.md"' "no add-on rows in the default team directory"
 out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run pixel 2>&1)"; rc=$?
 check '[ "$rc" -eq 2 ] && contains "$out" "Unknown bot: pixel"' "deploy.sh refuses an add-on bot that is not enabled (got $rc)"
-sed -e 's/^#Pixel	/Pixel	/' -e 's/^#Balance	/Balance	/' "$REPO/bots/team-manifest.tsv" > "$REPO/bots/team-manifest.local.tsv"
+out="$("$TEST_BASH" "$REPO/scripts/deploy.sh" --dry-run echo 2>&1)"; rc=$?
+check '[ "$rc" -eq 2 ] && contains "$out" "Unknown bot: echo"' "deploy.sh refuses Echo while it is not enabled (got $rc)"
+sed -e 's/^#Pixel	/Pixel	/' -e 's/^#Balance	/Balance	/' -e 's/^#Echo	/Echo	/' "$REPO/bots/team-manifest.tsv" > "$REPO/bots/team-manifest.local.tsv"
 run --check
-check '[ "$rc" -eq 1 ] && contains "$out" "Pixel      Missing" && contains "$out" "Balance    Missing"' "enabled add-on bots are reported missing (got $rc)"
+check '[ "$rc" -eq 1 ] && contains "$out" "Pixel      Missing" && contains "$out" "Balance    Missing" && contains "$out" "Echo       Missing"' "enabled add-on bots are reported missing (got $rc)"
 run --commands
-check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 2 ]' "cards only for the two add-on bots"
+check '[ "$(count_of "$out" "^orca bot create --offer")" -eq 3 ]' "cards only for the three add-on bots"
 # Pixel's summary has an apostrophe, which --commands prints as '\'' inside single quotes.
 pixel_purpose="$(purpose pixel | sed "s/'/'\\\\''/g")"
 expected="--name 'Pixel' --purpose '$pixel_purpose' --agent 'claude' --json"
 check 'contains "$out" "$expected"' "card for Pixel with its SOUL summary, quoted"
 check 'contains "$out" "--name '"'"'Balance'"'"' --purpose '"'"'$(purpose balance)'"'"' --agent '"'"'claude'"'"' --json"' "card for Balance with its SOUL summary"
+check 'contains "$out" "--name '"'"'Echo'"'"' --purpose '"'"'$(purpose echo)'"'"' --agent '"'"'claude'"'"' --json"' "card for Echo with its SOUL summary"
 make_bot Pixel pixel
 make_bot Balance balance
+make_bot Echo echo
 run_answering y
-check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 2 ]' "only the two add-on SOUL files are deployed"
-check 'cmp -s "$REPO/bots/pixel/SOUL.md" "$BOTS/pixel/SOUL.md" && cmp -s "$REPO/bots/balance/SOUL.md" "$BOTS/balance/SOUL.md"' "add-on SOUL files match the repo"
-# The two rows in docs/add-on-bots.md are pasted by hand; the script fills their IDs.
-grep -h '^| \(Pixel\|Balance\) | <' "$SRC_ROOT/docs/add-on-bots.md" > "$CASE/rows"
-check '[ "$(wc -l < "$CASE/rows")" -eq 2 ]' "the doc has a directory row for each add-on bot"
+check '[ "$(count_of "$out" "Deployed. Previous version")" -eq 3 ]' "only the three add-on SOUL files are deployed"
+check 'cmp -s "$REPO/bots/pixel/SOUL.md" "$BOTS/pixel/SOUL.md" && cmp -s "$REPO/bots/balance/SOUL.md" "$BOTS/balance/SOUL.md" && cmp -s "$REPO/bots/echo/SOUL.md" "$BOTS/echo/SOUL.md"' "add-on SOUL files match the repo"
+# The rows in docs/add-on-bots.md are pasted by hand; the script fills their IDs.
+grep -h '^| \(Pixel\|Balance\|Echo\) | <' "$SRC_ROOT/docs/add-on-bots.md" > "$CASE/rows"
+check '[ "$(wc -l < "$CASE/rows")" -eq 3 ]' "the doc has a directory row for each add-on bot"
 awk -v rows="$CASE/rows" '{ print } /^\| Librarian / { while ((getline line < rows) > 0) print line }' \
   "$BOTS/nexus/memory/team-directory.md" > "$CASE/directory" && cp "$CASE/directory" "$BOTS/nexus/memory/team-directory.md"
 run --check
-check 'contains "$out" "ready to fill (2 placeholders)"' "pasted rows wait for their IDs"
+check 'contains "$out" "ready to fill (3 placeholders)"' "pasted rows wait for their IDs"
 run_answering y
-for name in Pixel Balance; do
+for name in Pixel Balance Echo; do
   check 'grep -q "^| $name | $(id_of "$name") |" "$BOTS/nexus/memory/team-directory.md"' "directory holds the bot ID of $name"
 done
 run --check
 check '[ "$rc" -eq 0 ]' "complete with the add-on bots enabled (got $rc)"
-check '[ "$(count_of "$out" "Created .*up to date")" -eq 12 ]' "--check covers the ten bots and both add-on bots"
+check '[ "$(count_of "$out" "Created .*up to date")" -eq 13 ]' "--check covers the ten bots and all three add-on bots"
 check 'only_read_commands' "only orca bot list and orca --version were called"
 
 # Permission check (Slice 0, U8): Orca 1.4.312 schema, simulated.
@@ -894,6 +898,59 @@ sed -i.x '/^Pixel	/d' "$FAKE_BOTS"; rm -f "$FAKE_BOTS.x"; rm -rf "$BOTS/pixel"
 printf '# Pixel\n\nDraws \033[8mhidden\n\n## Never\n' > "$REPO/custom-bots/pixel/SOUL.md"
 run --commands
 check 'contains "$out" "# Pixel: from custom-bots/pixel" && contains "$out" "Draws ?[8mhidden" && ! contains "$out" "$(printf "\033")"' "--commands says where the card's purpose comes from and prints no escape sequence"
+
+# A custom bot first, then an update bundles an add-on bot with the same name, with the
+# same text, an extra rule or another purpose line. Afterwards: the switch to the
+# bundled one (CHANGELOG.md).
+g() { git -c user.name=Test -c user.email=test@example.invalid -c init.defaultBranch=main -c commit.gpgsign=false "$@"; }
+for text in same other purpose; do
+  new_case "custom-then-bundled-$text"
+  cp "$SRC_ROOT/.gitignore" "$REPO/"
+  mv "$REPO" "$CASE/upstream"
+  mv "$CASE/upstream/bots/echo" "$CASE/bundled-echo"
+  grep -v '^#Echo	' "$SRC_ROOT/bots/team-manifest.tsv" > "$CASE/upstream/bots/team-manifest.tsv"
+  (cd "$CASE/upstream" && g init -q && g add -A && g commit -qm base) && g clone -q "$CASE/upstream" "$REPO"
+  ready_team
+  DRAFT_DIR="$BOTS/nexus/drafts/echo"
+  mkdir -p "$DRAFT_DIR"
+  cp "$CASE/bundled-echo/SOUL.md" "$DRAFT_DIR/"
+  case "$text" in
+    other) printf '%s\n' "- One more rule of mine." >> "$DRAFT_DIR/SOUL.md" ;;
+    purpose) sed '3s/^/My own Echo. /' "$CASE/bundled-echo/SOUL.md" > "$DRAFT_DIR/SOUL.md" ;;
+  esac
+  make_bot Echo echo claude "$(sed -n 3p "$DRAFT_DIR/SOUL.md")"
+  custom_answering y echo
+  check '[ "$rc" -eq 0 ] && cmp -s "$DRAFT_DIR/SOUL.md" "$BOTS/echo/SOUL.md"' "a custom Echo is installed (got $rc)"
+  (cd "$CASE/upstream" && cp -R "$CASE/bundled-echo" bots/echo && cp "$SRC_ROOT/bots/team-manifest.tsv" bots/ && g add -A && g commit -qm next)
+  kept="$(shasum "$REPO/custom-bots/echo/SOUL.md" "$REPO/bots/team-manifest.local.tsv" "$BOTS/echo/SOUL.md")"
+  g -C "$REPO" pull -q --ff-only; rc=$?
+  check '[ "$rc" -eq 0 ] && [ -f "$REPO/bots/echo/SOUL.md" ]' "git pull brings the bundled Echo (got $rc)"
+  before="$(all_sum)"
+  run --check
+  check '[ "$rc" -eq 0 ] && [ "$(count_of "$out" "Created .*up to date")" -eq 11 ] && contains "$out" "(custom-bots/echo, not bots/echo)"' "--check still uses the custom Echo and says so (got $rc)"
+  for script in "deploy.sh --all" "team-setup.sh" "custom-bot.sh echo"; do
+    answers 'y\necho\n' "$REPO/scripts/"$script
+    check '[ "$rc" -eq 0 ] && ! contains "$out" "[y/N]" && ! contains "$out" "type the bot name" && [ "$(all_sum)" = "$before" ]' "$script asks and writes nothing after the update (got $rc)"
+  done
+  check '[ "$(shasum "$REPO/custom-bots/echo/SOUL.md" "$REPO/bots/team-manifest.local.tsv" "$BOTS/echo/SOUL.md")" = "$kept" ]' "the custom Echo, its row and the installed bot are unchanged"
+  # The switch: move the folder out of the clone, keep the row, deploy.
+  mv "$REPO/custom-bots/echo" "$CASE/my-echo"
+  before="$(all_sum)"
+  answers 'y\n' "$REPO/scripts/deploy.sh" echo
+  if [ "$text" = purpose ]; then
+    check '[ "$rc" -eq 0 ] && contains "$out" "type the bot name (echo)" && contains "$out" "Not changed." && [ "$(all_sum)" = "$before" ]' "another purpose line: y changes nothing (got $rc)"
+    answers 'echo\n' "$REPO/scripts/deploy.sh" echo
+    check '[ "$rc" -eq 0 ] && contains "$out" "Deployed." && [ "$(cat "$BOTS/echo/"SOUL.md.bak-* | grep -c "^My own Echo")" -eq 2 ]' "another purpose line: the name deploys it, with a backup (got $rc)"
+  elif [ "$text" = same ]; then
+    check '[ "$rc" -eq 0 ] && contains "$out" "Already up to date." && [ "$(count_of "$(ls "$BOTS/echo")" "SOUL.md.bak-")" -eq 1 ]' "same text: nothing to deploy, no new backup (got $rc)"
+  else
+    check '[ "$rc" -eq 0 ] && contains "$out" "-- One more rule of mine." && contains "$out" "with the diff above? [y/N]"' "other text: the difference is shown before the question (got $rc)"
+    check 'cat "$BOTS/echo/"SOUL.md.bak-* | grep -q "One more rule of mine"' "other text: the custom text is kept as a backup"
+  fi
+  check 'cmp -s "$REPO/bots/echo/SOUL.md" "$BOTS/echo/SOUL.md"' "the installed Echo has the bundled text"
+  run --check
+  check '[ "$rc" -eq 0 ] && [ "$(count_of "$out" "Created .*up to date")" -eq 11 ] && ! contains "$out" "custom-bots/"' "--check covers the bundled Echo through the same row (got $rc)"
+done
 
 # Your bots stay out of commits on a branch whose .gitignore does not know custom-bots/.
 new_case custom-branches

@@ -22,3 +22,4 @@ Watchdog	watchdog	claude	-	-	off
 # row in the copy (docs/add-on-bots.md).
 #Pixel	pixel	claude	-	-	off
 #Balance	balance	claude	-	-	off
+#Echo	echo	claude	-	-	off

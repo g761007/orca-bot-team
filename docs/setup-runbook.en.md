@@ -179,7 +179,7 @@ For the full checks, behavior tests and report format, see [`acceptance-checklis
 
 ## Add-on bots
 
-Add-on bots are optional bots for one kind of project, such as Pixel (game art) and Balance (game balance and systems). They are not part of the ten and are not installed by default. The full list, what each one covers and how to add your own to the repository are in [`add-on-bots.md`](add-on-bots.md) (Traditional Chinese). Pixel and Balance were created by hand; the steps below are covered by shell tests with a fake home folder only and have not been run from start to finish in Orca.
+Add-on bots are optional bots for one kind of project, such as Pixel (game art), Balance (game balance and systems) and Echo (game sound and music). They are not part of the ten and are not installed by default. The full list, what each one covers and how to add your own to the repository are in [`add-on-bots.md`](add-on-bots.md) (Traditional Chinese). The author created Pixel and Balance by hand and Echo with the [custom bot](#custom-bots) steps; you install all three the same way, through the manifest. None of their behavior checks has been run. The install steps below are covered by shell tests with a fake home folder only and have not been run from start to finish in Orca.
 
 1. Copy `bots/team-manifest.tsv` to `bots/team-manifest.local.tsv` (ignored by git) and remove the leading `#` from the bot's row in the copy. If you already have a local copy, add the row there. The scripts read only the local copy when it exists.
 2. Create the bot: ask Nexus to install the team again, which offers a card only for bots that are missing, or create it by hand as in [section 1](#1-create-and-configure-the-ten-bots). A new bot starts in Full access, so set its permission, Look around off and weekly Memory upkeep right away.
@@ -190,7 +190,7 @@ Add-on bots are optional bots for one kind of project, such as Pixel (game art) 
 
 ### Custom bots
 
-Nexus can help you make an add-on bot of your own, which stays on your computer. The script is covered by shell tests with a fake home folder. The whole flow, with Nexus following the skill and a real card, has not been run end to end.
+Nexus can help you make an add-on bot of your own, which stays on your computer. The script is covered by shell tests with a fake home folder. A real card and the terminal file steps were used once, to make Echo. The whole flow, with Nexus following every step of the skill, has not been run end to end.
 
 1. Install the `create-bot` skill: run `scripts/team-setup.sh`, answer `y` after its diff, and start a new Home Chat for Nexus.
 2. In Nexus's Home Chat, or a Nexus chat you opened, type for example "I want a bot that writes our release notes". Nexus acts only on messages you type there yourself. It says so if an existing bot already covers the job; otherwise it asks a few questions and shows you a draft SOUL.md. The default is a bot that only reads and reports.

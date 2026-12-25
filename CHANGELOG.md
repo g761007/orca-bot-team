@@ -10,6 +10,36 @@ Pulling a new version does not change the bots you already installed. The **Upgr
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
+A third add-on bot for game projects: Echo, for sound and music.
+
+### Added
+
+- **Echo**, an add-on bot for game projects: a sound and music designer that plans, sources, makes and edits sound effects and music, and checks every file for loudness, looping and license. It cannot hear. It only measures, and you decide what sounds good. Like Pixel and Balance, it is not installed by default ([docs/add-on-bots.md](docs/add-on-bots.md), Traditional Chinese).
+
+### Changed
+
+- If you install Echo, give it all sound work, including the sound list. Pixel's SOUL file has not changed, so without Echo, Pixel can still prepare a sound list.
+
+### Upgrading
+
+From 1.3.0: the bots you installed do not need a new deploy. No other SOUL file changed. No script or Nexus skill changed. From 1.2.0 or earlier, do the 1.3.0 upgrade steps first.
+
+To install Echo when you have no custom bot with that name, follow the [steps for add-on bots](docs/setup-runbook.en.md#add-on-bots). If you have your own `bots/team-manifest.local.tsv`, add the Echo row from `bots/team-manifest.tsv` to it without the leading `#`. Keep the tabs between the fields.
+
+**If you already have a custom bot named Echo** in `custom-bots/echo/`, updating does not change it. The scripts keep using your text, and `scripts/team-setup.sh --check` shows `(custom-bots/echo, not bots/echo)`. When your text differs from the installed one, `scripts/deploy.sh` asks for the bot's name instead of `y`. To keep your bot, do nothing. To use the bundled one instead:
+
+1. Move the whole `custom-bots/echo/` folder out of the clone. Keep the Echo row in `bots/team-manifest.local.tsv`, and do not add a second one.
+2. Run `scripts/deploy.sh echo`. If it says `Already up to date.`, the texts are the same and there is nothing to reinstall. Otherwise it shows the difference and asks for `y`, or for the bot's name (`echo`) if the title or purpose line differs. Any other answer changes nothing. **Deploying replaces the whole `SOUL.md`**; the old file stays next to it as `SOUL.md.bak-<timestamp>`. After a deploy, start a new Home Chat with Echo.
+3. Run `scripts/team-setup.sh --check`. Echo's line no longer mentions `custom-bots/echo`.
+
+### Known limitations
+
+- A real Create bot card and the terminal file steps of the custom bot flow were used once, to make Echo. The whole flow, following every step of the skill, has not been run end to end.
+- Installing Echo through the manifest, and switching from a custom Echo to the bundled one, are covered by shell tests only. Echo's behavior check in the acceptance checklist has not been run.
+- The limits of the core team setup listed under 1.3.0 still apply.
+
 ## [1.3.0] - 2026-12-24
 
 The core team is ten bots again. Bots for one kind of project are now optional add-on bots. Nexus can now also help you create a bot of your own.
@@ -134,7 +164,8 @@ Nothing to upgrade from. To set up the team, follow the [runbook](docs/setup-run
 - Tested only on macOS with Orca's Traditional Chinese UI. The bots were created in two passes, the nine specialists on Orca 1.4.292 and Nexus on 1.4.301; the merged single-pass setup had not been re-run from scratch.
 - The approval rules are instructions, not isolation. See [Permissions & risks](README.md#permissions--risks).
 
-[Unreleased]: https://github.com/g761007/orca-bot-team/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/g761007/orca-bot-team/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/g761007/orca-bot-team/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/g761007/orca-bot-team/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/g761007/orca-bot-team/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/g761007/orca-bot-team/compare/v1.0.0...v1.1.0
