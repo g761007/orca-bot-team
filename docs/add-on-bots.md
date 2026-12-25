@@ -31,11 +31,13 @@
 
 **Muse 和 Pixel 的分工**：Muse 負責使用者流程、畫面、UI 元件與設計驗收；Pixel 負責遊戲裡的素材，並提供 Muse 的畫面需要的算圖或圖示。
 
-**Pixel 和 Echo 的分工**：Pixel 只管看得到的，聲音都找 Echo，包括聲音清單。Pixel 的 SOUL 有一行寫它可以準備聲音清單；加入編制外 Bot 不改其他 Bot 的 SOUL，所以那一行還在，但聲音清單請交代 Echo。Echo 交出音檔和對照表，遊戲裡的播放由 Builder 實作。
+**Pixel 和 Echo 的分工**：有安裝 Echo 時，聲音都找 Echo，包括聲音清單，Pixel 只管看得到的。Echo 交出音檔和對照表，遊戲裡的播放由 Builder 實作。加入編制外 Bot 不改其他 Bot 的 SOUL，所以 Pixel 的 SOUL 沒有變；沒有安裝 Echo 時，Pixel 仍然可以準備聲音清單。
 
 **Echo 聽不到聲音**：它只能量測，例如音量、峰值、長度和循環接點，不能判斷好不好聽。好不好聽由你試聽決定。
 
-**驗證到哪裡**：Pixel 與 Balance 是手動建立的，Echo 是用[自訂 Bot](#自訂-bot) 的做法做出來的。下面透過 manifest 安裝的步驟只用 shell 測試驗證過（假的 `HOME` 和 `orca` stub），還沒有在 Orca 上從頭跑過一次；驗收清單裡這三個 Bot 的行為測試也還沒有執行。
+**Echo 的聲音從哪裡來**：Echo 用程式合成聲音、剪輯錄音，或找授權允許商用的素材，會用到 Python 和 ffmpeg。AI 生成的只算草稿；下載、註冊、購買和花點數的工具，每次都要你核准。
+
+**驗證到哪裡**：Pixel 與 Balance 是作者手動建立的，Echo 是作者用[自訂 Bot](#自訂-bot) 的做法做的；你安裝時，三個都是透過 manifest。下面的安裝步驟只用 shell 測試驗證過（假的 `HOME` 和 `orca` stub），還沒有在 Orca 上從頭跑過一次；驗收清單裡這三個 Bot 的行為測試也還沒有執行。
 
 ## 安裝一個編制外 Bot
 
@@ -95,7 +97,7 @@
 
 - `scripts/deploy.sh --all` 和 `scripts/team-setup.sh --check` 都包含你的 Bot。`--check` 會在來自 `custom-bots/` 的 Bot 後面標出來源。
 - `git pull` 不會動到這些檔案。
-- 日後 repo 出現同名的**編制外 Bot** 時，仍以你的那一份為準，但 `scripts/deploy.sh` 會先警告，要輸入 Bot 名稱才寫入。
+- 日後 repo 出現同名的**編制外 Bot** 時，仍以你的那一份為準，但 `scripts/deploy.sh` 會先警告，要輸入 Bot 名稱才寫入。要改用 repo 附的那一份：把 `custom-bots/<folder>/` 移出 clone，保留本機 manifest 的那一列，再執行 `scripts/deploy.sh <folder>`；內容有更新時，再開新的 Home Chat。
 - **編制內 Bot**（`bots/team-manifest.tsv` 裡啟用的）不能用 `custom-bots/` 取代。`custom-bots/` 裡有同名資料夾時，腳本處理到這個 Bot 就停下來，兩份都不用。日後的版本新增了和你的 Bot 同名的編制內 Bot 時也一樣，處理方式見[疑難排解](troubleshooting.md)。
 - 有了本機 manifest 之後，腳本只讀這份。repo 的 manifest 之後有新的列時，要自己加進來。
 - git 不追蹤，所以沒有備份；重要的話請自己備份 `custom-bots/`。`git clean -fdx` 會刪掉 `custom-bots/` 和本機 manifest。

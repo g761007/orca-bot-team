@@ -18,24 +18,25 @@ A third add-on bot for game projects: Echo, for sound and music.
 
 ### Changed
 
-- Sound work goes to Echo, including the sound list, and Pixel covers only what you can see. Pixel's SOUL file still has a line about preparing a sound list, because adding an add-on bot does not change any other bot's SOUL.
+- If you install Echo, give it all sound work, including the sound list. Pixel's SOUL file has not changed, so without Echo, Pixel can still prepare a sound list.
 
 ### Upgrading
 
-From 1.3.0: the bots you installed do not need a new deploy. No other SOUL file changed.
+From 1.3.0: the bots you installed do not need a new deploy. No other SOUL file changed. No script or Nexus skill changed. From 1.2.0 or earlier, do the 1.3.0 upgrade steps first.
 
-To install Echo, follow the [steps for add-on bots](docs/setup-runbook.en.md#add-on-bots). If you have your own `bots/team-manifest.local.tsv`, add the Echo row from `bots/team-manifest.tsv` to it without the leading `#`.
+To install Echo when you have no custom bot with that name, follow the [steps for add-on bots](docs/setup-runbook.en.md#add-on-bots). If you have your own `bots/team-manifest.local.tsv`, add the Echo row from `bots/team-manifest.tsv` to it without the leading `#`. Keep the tabs between the fields.
 
 **If you already have a custom bot named Echo** in `custom-bots/echo/`, updating does not change it. The scripts keep using your text, and `scripts/team-setup.sh --check` shows `(custom-bots/echo, not bots/echo)`. When your text differs from the installed one, `scripts/deploy.sh` asks for the bot's name instead of `y`. To keep your bot, do nothing. To use the bundled one instead:
 
 1. Move the whole `custom-bots/echo/` folder out of the clone. Keep the Echo row in `bots/team-manifest.local.tsv`, and do not add a second one.
-2. Run `scripts/deploy.sh echo`. If it says `Already up to date.`, the texts are the same and there is nothing to reinstall. Otherwise it shows the difference and asks. **Deploying replaces the whole `SOUL.md`**; the old file stays next to it as `SOUL.md.bak-<timestamp>`. Then start a new Home Chat with Echo.
+2. Run `scripts/deploy.sh echo`. If it says `Already up to date.`, the texts are the same and there is nothing to reinstall. Otherwise it shows the difference and asks for `y`, or for the bot's name (`echo`) if the title or purpose line differs. Any other answer changes nothing. **Deploying replaces the whole `SOUL.md`**; the old file stays next to it as `SOUL.md.bak-<timestamp>`. After a deploy, start a new Home Chat with Echo.
 3. Run `scripts/team-setup.sh --check`. Echo's line no longer mentions `custom-bots/echo`.
 
 ### Known limitations
 
 - A real Create bot card and the terminal file steps of the custom bot flow were used once, to make Echo. The whole flow, following every step of the skill, has not been run end to end.
 - Installing Echo through the manifest, and switching from a custom Echo to the bundled one, are covered by shell tests only. Echo's behavior check in the acceptance checklist has not been run.
+- The limits of the core team setup listed under 1.3.0 still apply.
 
 ## [1.3.0] - 2026-12-24
 
